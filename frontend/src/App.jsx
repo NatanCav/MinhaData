@@ -12,6 +12,7 @@ import Cadastro from "./pages/Cadastro/Cadastro.jsx";
 import EsqueciMinhaSenha from "./pages/EsqueciMinhaSenha/EsqueciMinhaSenha.jsx";
 import Perfil from "./pages/Perfil/Perfil.jsx";
 import CriarOrganizacao from "./pages/CriarOrganizacao/CriarOrganizacao.jsx";
+import AdminOrganizacoes from "./pages/AdminOrganizacoes/AdminOrganizacoes.jsx";
 import Configuracoes from "./pages/Configuracoes/Configuracoes.jsx";
 import MinhasReservas from "./pages/MinhasReservas/MinhasReservas.jsx";
 import Painel from "./pages/Painel/Painel.jsx";
@@ -109,6 +110,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <Configuracoes />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute somenteAdmin>
+                    <AdminOrganizacoes />
                   </ProtectedRoute>
                 }
               />

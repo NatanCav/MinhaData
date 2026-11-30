@@ -64,3 +64,22 @@ export async function exigirProprietario(req, _res, next) {
     next(erro);
   }
 }
+
+// Administração da plataforma (PLANO_SAAS.md, Etapa 7) — não tem relação
+// com role/organização: é quem opera o MinhaData, não quem usa.
+export async function exigirAdminPlataforma(req, _res, next) {
+  try {
+    const usuario = await prisma.user.findUnique({
+      where: { id: req.usuarioId },
+      select: { isAdminPlataforma: true },
+    });
+
+    if (!usuario || !usuario.isAdminPlataforma) {
+      return next(new AppError("Apenas a administração da plataforma pode realizar esta ação.", 403));
+    }
+
+    next();
+  } catch (erro) {
+    next(erro);
+  }
+}

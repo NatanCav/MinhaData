@@ -239,6 +239,7 @@ Status: `[x]` concluída · `[ ]` pendente
 ---
 
 ### Etapa 7 — Painel administrativo da plataforma
+**Status:** [x] Concluída em 2026-12-02
 - **Objetivo:** uma visão exclusiva sua (administrador do MinhaData) sobre todas as organizações.
 - **Problema que resolve:** hoje não existe nenhuma forma de ver/gerenciar organizações de fora de cada painel individual.
 - **Funcionalidades envolvidas:** listagem de organizações, status de assinatura, suspensão/reativação manual.
@@ -249,6 +250,7 @@ Status: `[x]` concluída · `[ ]` pendente
 - **Testes necessários:** confirmar que só o admin da plataforma acessa essas rotas, nunca um proprietário comum.
 - **Critério de conclusão:** você consegue ver todas as organizações, seu status, e suspender/reativar manualmente.
 - **Commit sugerido:** `feat: adiciona painel administrativo da plataforma`
+- **Resultado:** usei flag separada `User.isAdminPlataforma`, não um novo valor em `Role` — admin da plataforma é ortogonal a CLIENTE/PROPRIETARIO (dá pra acumular). `GET /api/admin/organizacoes` (lista todas, com dono e total de espaços) e `PATCH /api/admin/organizacoes/:id/status` (ativa/pendente/suspensa/cancelada), atrás de `exigirAdminPlataforma`. Tela `/admin` no frontend (sem link público — só quem sabe a URL e tem a flag chega lá). Validado com HTTP real: conta comum recebe 403, conta admin lista e aprova organização de teste de verdade, status inválido rejeitado. 79/79 testes passando.
 
 ---
 

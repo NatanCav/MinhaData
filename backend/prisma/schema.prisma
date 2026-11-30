@@ -36,6 +36,10 @@ model User {
   tipoConta TipoConta @default(PF)
   role      Role      @default(CLIENTE)
   contatosWhatsapp Json @default("[]")
+  // Dono da plataforma MinhaData — não se relaciona com role/Organization:
+  // continua podendo ser CLIENTE ou PROPRIETARIO da própria organização,
+  // além de administrar todas as outras (PLANO_SAAS.md, Etapa 7).
+  isAdminPlataforma Boolean @default(false)
 
   doisFatoresAtivo         Boolean @default(false)
   doisFatoresSecret        String?
