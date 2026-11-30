@@ -223,6 +223,7 @@ Status: `[x]` concluída · `[ ]` pendente
 ---
 
 ### Etapa 6 — Domínios personalizados
+**Status:** [x] Concluída (código) em 2026-12-01 — configuração real na Vercel fica pendente até o primeiro cliente de verdade.
 - **Objetivo:** permitir que cada espaço use um domínio próprio, além do endereço padrão do MinhaData.
 - **Problema que resolve:** proprietário divulgando `imperiollazer.com.br` em vez de `minhadata.com.br/imperio-lazer`.
 - **Funcionalidades envolvidas:** resolução de espaço por domínio, verificação de propriedade.
@@ -233,6 +234,7 @@ Status: `[x]` concluída · `[ ]` pendente
 - **Testes necessários:** verificação de domínio de teste (registro TXT), confirmação de que um domínio não verificado nunca resolve pra nenhum espaço.
 - **Critério de conclusão:** um domínio de teste, após verificado, carrega corretamente a página do espaço correspondente e nenhum outro.
 - **Commit sugerido:** `feat: adiciona suporte a dominio personalizado por espaco`
+- **Resultado:** implementado `Espaco.dominioPersonalizado`/`dominioVerificado`/`dominioToken`, verificação por registro DNS TXT (`_minhadata-verificacao.<dominio>`) com token único por domínio, `GET /api/espacos/por-dominio/:dominio` (público, só resolve domínio verificado de organização ativa) e gestão completa no painel (definir/verificar/remover, com instruções e token reexibidos enquanto pendente). Bootstrap no `App.jsx` lê `window.location.hostname` e renderiza só a página do espaço quando não é um domínio principal do MinhaData. Validado com DNS real (falha determinística contra `example.com`, que nunca terá o registro) e com HTTP real de ponta a ponta (definir → ver token → falhar verificação → remover; resolução pública com domínio verificado manualmente). O teste do bootstrap do frontend num navegador real (via entrada no hosts file) não foi feito nesta sessão — o harness bloqueia edição de arquivos de sistema; a lógica é simples e passou lint/build. Como efeito colateral, corrigi um bug real da Etapa 4/5: o formulário de edição de espaço usava o endpoint público (que dá 404 pra organização "pendente"), impedindo o proprietário de editar seu próprio espaço enquanto aguardava aprovação — criado `GET /api/espacos/minhas/:slug` (autenticado, nunca verifica status da organização) pra corrigir isso. Configuração real de domínio na Vercel (anexar o domínio ao projeto) é manual, por cliente, e só acontece quando houver um cliente de verdade com domínio próprio — não é algo pra fazer agora. 73/73 testes passando.
 
 ---
 

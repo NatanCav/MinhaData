@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../lib/prisma.js";
 import {
   atualizarEspaco,
+  buscarEspacoDaOrganizacaoPorSlug,
   buscarEspacoPorSlug,
   criarEspaco,
   listarEspacos,
@@ -95,6 +96,14 @@ describe("onboarding self-service de proprietários", () => {
         organizacao.id
       );
       expect(atualizado.nome).toBe(`${PREFIXO_NOME} Espaco Editado`);
+    });
+
+    it("o proprietário consegue reabrir o próprio espaço pelo formulário de edição", async () => {
+      // buscarEspacoDaOrganizacaoPorSlug é o que o painel usa pra editar — ao
+      // contrário de buscarEspacoPorSlug (pública), não pode dar 404 só
+      // porque a organização ainda está pendente.
+      const detalhe = await buscarEspacoDaOrganizacaoPorSlug(espaco.slug, organizacao.id);
+      expect(detalhe.slug).toBe(espaco.slug);
     });
 
     it("não aparece na listagem pública", async () => {

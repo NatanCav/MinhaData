@@ -18,6 +18,18 @@ export async function listarMinhas(req, res, next) {
   }
 }
 
+export async function obterMinhaPorSlug(req, res, next) {
+  try {
+    const espaco = await espacosService.buscarEspacoDaOrganizacaoPorSlug(
+      req.params.slug,
+      req.organizacaoId
+    );
+    res.json(espaco);
+  } catch (erro) {
+    next(erro);
+  }
+}
+
 export async function obterPorSlug(req, res, next) {
   try {
     const espaco = await espacosService.buscarEspacoPorSlug(req.params.slug);
@@ -62,6 +74,49 @@ export async function obterDisponibilidade(req, res, next) {
   try {
     const disponibilidade = await espacosService.obterDisponibilidade(req.params.slug);
     res.json(disponibilidade);
+  } catch (erro) {
+    next(erro);
+  }
+}
+
+export async function obterPorDominio(req, res, next) {
+  try {
+    const espaco = await espacosService.buscarEspacoPorDominio(req.params.dominio);
+    res.json(espaco);
+  } catch (erro) {
+    next(erro);
+  }
+}
+
+export async function definirDominio(req, res, next) {
+  try {
+    const resultado = await espacosService.definirDominioPersonalizado(
+      req.params.slug,
+      req.organizacaoId,
+      req.body?.dominio
+    );
+    res.json(resultado);
+  } catch (erro) {
+    next(erro);
+  }
+}
+
+export async function verificarDominio(req, res, next) {
+  try {
+    const resultado = await espacosService.verificarDominioPersonalizado(
+      req.params.slug,
+      req.organizacaoId
+    );
+    res.json(resultado);
+  } catch (erro) {
+    next(erro);
+  }
+}
+
+export async function removerDominio(req, res, next) {
+  try {
+    await espacosService.removerDominioPersonalizado(req.params.slug, req.organizacaoId);
+    res.status(204).end();
   } catch (erro) {
     next(erro);
   }

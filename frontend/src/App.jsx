@@ -1,4 +1,5 @@
 // src/App.jsx
+import { useEffect, useState } from "react";
 import { Route, Routes } from "react-router-dom";
 import Header from "./components/layout/Header.jsx";
 import Footer from "./components/layout/Footer.jsx";
@@ -24,8 +25,46 @@ import { AuthProvider } from "./context/AuthContext.jsx";
 import ProtectedRoute from "./components/auth/ProtectedRoute.jsx";
 import PainelLayout from "./components/layout/PainelLayout.jsx";
 import { PAPEL_PROPRIETARIO } from "./services/authService";
+import { getEspacoPorDominio } from "./services/espacosService";
+
+// Hostnames do próprio MinhaData — qualquer outro é tratado como possível
+// domínio personalizado de um espaço (PLANO_SAAS.md, Etapa 6). Quando o
+// MinhaData tiver um domínio principal próprio (ex.: minhadata.com.br),
+// adicionar aqui.
+function ehDominioPrincipal(hostname) {
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname.endsWith(".vercel.app")
+  );
+}
 
 function App() {
+  const [resolucaoDominio, setResolucaoDominio] = useState(() =>
+    ehDominioPrincipal(window.location.hostname)
+      ? { carregando: false, espaco: null }
+      : { carregando: true, espaco: null }
+  );
+
+  useEffect(() => {
+    if (ehDominioPrincipal(window.location.hostname)) return;
+
+    getEspacoPorDominio(window.location.hostname)
+      .then((espaco) => setResolucaoDominio({ carregando: false, espaco }))
+      .catch(() => setResolucaoDominio({ carregando: false, espaco: null }));
+  }, []);
+
+  // Domínio personalizado verificado: a página inteira é a do espaço, sem
+  // o resto do site (header/footer/rotas do MinhaData não fazem sentido
+  // num domínio dedicado a um único negócio).
+  if (!resolucaoDominio.carregando && resolucaoDominio.espaco) {
+    return <DetalheEspaco espacoPreCarregado={resolucaoDominio.espaco} />;
+  }
+
+  if (resolucaoDominio.carregando) {
+    return null;
+  }
+
   return (
     <AuthProvider>
       <ReservaProvider>

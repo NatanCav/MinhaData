@@ -20,8 +20,63 @@ export async function getEspacosDoProprietario() {
   return res.json();
 }
 
+// Diferente de getEspacoPorSlug (pública) — funciona mesmo enquanto a
+// organização ainda está pendente de aprovação (Etapa 5), e traz o token de
+// verificação de domínio pendente, quando houver (Etapa 6).
 export async function getEspacoDoProprietarioPorSlug(slug) {
-  return getEspacoPorSlug(slug);
+  const res = await fetch(`/api/espacos/minhas/${slug}`, { credentials: "include" });
+  if (!res.ok) throw new Error("Espaço não encontrado");
+  return res.json();
+}
+
+export async function getEspacoPorDominio(dominio) {
+  const res = await fetch(`/api/espacos/por-dominio/${dominio}`);
+  if (!res.ok) throw new Error("Espaço não encontrado");
+  return res.json();
+}
+
+export async function definirDominio(slug, dominio) {
+  const res = await fetch(`/api/espacos/${slug}/dominio`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ dominio }),
+  });
+
+  const corpo = await res.json().catch(() => null);
+
+  if (!res.ok) {
+    throw new Error(corpo?.mensagem || "Não foi possível definir o domínio.");
+  }
+
+  return corpo;
+}
+
+export async function verificarDominio(slug) {
+  const res = await fetch(`/api/espacos/${slug}/dominio/verificar`, {
+    method: "POST",
+    credentials: "include",
+  });
+
+  const corpo = await res.json().catch(() => null);
+
+  if (!res.ok) {
+    throw new Error(corpo?.mensagem || "Não foi possível verificar o domínio.");
+  }
+
+  return corpo;
+}
+
+export async function removerDominio(slug) {
+  const res = await fetch(`/api/espacos/${slug}/dominio`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+
+  if (!res.ok) {
+    const corpo = await res.json().catch(() => null);
+    throw new Error(corpo?.mensagem || "Não foi possível remover o domínio.");
+  }
 }
 
 export async function criarEspaco(dados) {

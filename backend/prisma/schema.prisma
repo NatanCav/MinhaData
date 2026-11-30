@@ -122,6 +122,9 @@ model Espaco {
   disponivel               Boolean  @default(true)
   organizationId           Int
   organization             Organization @relation(fields: [organizationId], references: [id])
+  dominioPersonalizado     String?  @unique
+  dominioVerificado        Boolean  @default(false)
+  dominioToken             String?
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
 

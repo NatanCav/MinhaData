@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { gerarSlugBase, normalizarComodidades, normalizarInformacoes } from "./espacosService.js";
+import {
+  dominioValido,
+  gerarSlugBase,
+  normalizarComodidades,
+  normalizarDominio,
+  normalizarInformacoes,
+} from "./espacosService.js";
 
 describe("gerarSlugBase", () => {
   it("converte nome para minúsculas separadas por hífen", () => {
@@ -59,5 +65,37 @@ describe("normalizarInformacoes", () => {
 
   it("retorna lista vazia quando a entrada não é um array", () => {
     expect(normalizarInformacoes(undefined)).toEqual([]);
+  });
+});
+
+describe("normalizarDominio", () => {
+  it("remove protocolo, caminho e espaços, deixa minúsculo", () => {
+    expect(normalizarDominio("  https://MeuSite.com.br/pagina  ")).toBe("meusite.com.br");
+  });
+
+  it("aceita um domínio já limpo sem alterar", () => {
+    expect(normalizarDominio("meusite.com.br")).toBe("meusite.com.br");
+  });
+
+  it("trata entrada ausente como string vazia", () => {
+    expect(normalizarDominio(undefined)).toBe("");
+  });
+});
+
+describe("dominioValido", () => {
+  it("aceita domínios com dois ou mais níveis", () => {
+    expect(dominioValido("meusite.com.br")).toBe(true);
+    expect(dominioValido("meusite.com")).toBe(true);
+  });
+
+  it("rejeita domínio sem ponto, com espaço ou com hífen nas pontas", () => {
+    expect(dominioValido("meusite")).toBe(false);
+    expect(dominioValido("meu site.com")).toBe(false);
+    expect(dominioValido("-meusite.com")).toBe(false);
+    expect(dominioValido("meusite-.com")).toBe(false);
+  });
+
+  it("rejeita string vazia", () => {
+    expect(dominioValido("")).toBe(false);
   });
 });
