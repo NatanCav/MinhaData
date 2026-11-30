@@ -53,8 +53,16 @@ function paraApi(espaco) {
   };
 }
 
+// Uma organização recém-criada via onboarding self-service (Etapa 5) nasce
+// com status "pendente" — o proprietário já pode configurar tudo no painel,
+// mas o espaço só aparece ao público depois que a organização é aprovada.
+export function espacoVisivelPublicamente(espaco) {
+  return espaco.organization?.status === "ativa";
+}
+
 export async function listarEspacos() {
   const espacos = await prisma.espaco.findMany({
+    where: { organization: { status: "ativa" } },
     orderBy: { id: "asc" },
     include: { organization: true },
   });
@@ -77,14 +85,17 @@ export async function buscarEspacoPorSlug(slug) {
     where: { slug },
     include: { organization: true },
   });
-  if (!espaco) {
+  if (!espaco || !espacoVisivelPublicamente(espaco)) {
     throw new AppError("Espaço não encontrado.", 404);
   }
   return paraApi(espaco);
 }
 
 export async function buscarEspacoEntidadePorSlug(slug) {
-  const espaco = await prisma.espaco.findUnique({ where: { slug } });
+  const espaco = await prisma.espaco.findUnique({
+    where: { slug },
+    include: { organization: true },
+  });
   if (!espaco) {
     throw new AppError("Espaço não encontrado.", 404);
   }
@@ -222,6 +233,9 @@ function horariosSeSobrepoe(inicioA, fimA, inicioB, fimB) {
 // (ou horários, para espaços cobrados por hora) já reservados.
 export async function obterDisponibilidade(slug) {
   const espaco = await buscarEspacoEntidadePorSlug(slug);
+  if (!espacoVisivelPublicamente(espaco)) {
+    throw new AppError("Espaço não encontrado.", 404);
+  }
 
   const reservas = await prisma.reserva.findMany({
     where: { espacoId: espaco.id, status: { in: ["pendente", "confirmada"] } },

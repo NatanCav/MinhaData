@@ -10,6 +10,7 @@ import Login from "./pages/Login/Login.jsx";
 import Cadastro from "./pages/Cadastro/Cadastro.jsx";
 import EsqueciMinhaSenha from "./pages/EsqueciMinhaSenha/EsqueciMinhaSenha.jsx";
 import Perfil from "./pages/Perfil/Perfil.jsx";
+import CriarOrganizacao from "./pages/CriarOrganizacao/CriarOrganizacao.jsx";
 import Configuracoes from "./pages/Configuracoes/Configuracoes.jsx";
 import MinhasReservas from "./pages/MinhasReservas/MinhasReservas.jsx";
 import Painel from "./pages/Painel/Painel.jsx";
@@ -45,6 +46,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <Perfil />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/anunciar"
+                element={
+                  <ProtectedRoute>
+                    <CriarOrganizacao />
                   </ProtectedRoute>
                 }
               />

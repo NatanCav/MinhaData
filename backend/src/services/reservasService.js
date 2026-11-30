@@ -1,7 +1,7 @@
 import { prisma } from "../lib/prisma.js";
 import { AppError } from "../middlewares/AppError.js";
 import { cpfValido, normalizarCpf } from "../lib/cpf.js";
-import { buscarEspacoEntidadePorSlug } from "./espacosService.js";
+import { buscarEspacoEntidadePorSlug, espacoVisivelPublicamente } from "./espacosService.js";
 import { buscarOrganizacaoDoProprietario } from "./organizacoesService.js";
 import { enviarEmail } from "./emailService.js";
 import { enviarWhatsapp } from "./whatsappService.js";
@@ -148,6 +148,13 @@ async function criarReservasParaDatas({
   // a reserva pública não é restrita a espaços da própria organização.
   if (organizacaoId && espaco.organizationId !== organizacaoId) {
     throw new AppError("Este espaço não pertence à sua organização.", 403);
+  }
+
+  // Sem organizacaoId = fluxo público (cliente reservando pelo site) — nesse
+  // caso, espaços de organizações ainda não aprovadas (onboarding self-service,
+  // Etapa 5) não podem receber reservas, mesmo que alguém descubra o slug.
+  if (!organizacaoId && !espacoVisivelPublicamente(espaco)) {
+    throw new AppError("Este espaço não está disponível para reservas.", 409);
   }
 
   if (!espaco.disponivel) {

@@ -206,6 +206,7 @@ Status: `[x]` concluída · `[ ]` pendente
 ---
 
 ### Etapa 5 — Onboarding de proprietários (self-service)
+**Status:** [x] Concluída em 2026-11-30
 - **Objetivo:** permitir que um novo proprietário crie conta, organização e primeiro espaço sem intervenção manual via SQL.
 - **Problema que resolve:** hoje a promoção a `PROPRIETARIO` é manual — não escala além de poucos clientes administrados à mão.
 - **Funcionalidades envolvidas:** cadastro, criação de organização, cadastro do primeiro espaço.
@@ -217,6 +218,7 @@ Status: `[x]` concluída · `[ ]` pendente
 - **Critério de conclusão:** um novo proprietário consegue, sozinho, sair do zero até ter um espaço publicável.
 - **Commit sugerido:** `feat: implementa onboarding self-service de proprietarios`
 - **Observação:** recomendo manter uma aprovação manual leve (`Organization.status = "pendente"` até você revisar) nesta primeira versão comercial, para evitar abuso sem precisar de moderação automática sofisticada.
+- **Resultado:** decisão de design importante — "pendente" bloqueia só a **visibilidade pública** (listagem, detalhe, disponibilidade e reserva do cliente), nunca o painel de gestão. Assim o proprietário consegue sozinho ir do zero até ter o espaço totalmente configurado (critério de conclusão), e o abuso fica contido a "linhas inativas no banco" — nunca exposição pública real. Implementado `POST /api/organizacoes` (autenticado, 1 organização por usuário, promove a `PROPRIETARIO` automaticamente) e a página `/anunciar` no frontend, com link no Header para quem ainda não é proprietário. Validado com HTTP real contra `dev-multi-tenant`: cadastro → organização → espaço → bloqueado publicamente → aprovado manualmente → visível e reservável, sem nenhum SQL manual até a etapa de aprovação. 51/51 testes passando.
 
 ---
 
