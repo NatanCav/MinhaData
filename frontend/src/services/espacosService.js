@@ -12,9 +12,12 @@ export async function getEspacoPorSlug(slug) {
   return res.json();
 }
 
-// Produto tem um único proprietário — todos os espaços da API são "dele".
+// Diferente de getEspacos (pública, lista todas as organizações) — retorna
+// só os espaços da organização do proprietário logado.
 export async function getEspacosDoProprietario() {
-  return getEspacos();
+  const res = await fetch("/api/espacos/minhas", { credentials: "include" });
+  if (!res.ok) throw new Error("Erro ao buscar espaços");
+  return res.json();
 }
 
 export async function getEspacoDoProprietarioPorSlug(slug) {

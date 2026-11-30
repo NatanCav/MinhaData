@@ -54,6 +54,16 @@ export async function listarEspacos() {
   return espacos.map(paraApi);
 }
 
+// Usada pelo painel de gestão — só os espaços da própria organização, nunca
+// de todas as organizações do sistema (ver listarEspacos, que é pública).
+export async function listarEspacosDaOrganizacao(organizacaoId) {
+  const espacos = await prisma.espaco.findMany({
+    where: { organizationId: organizacaoId },
+    orderBy: { id: "asc" },
+  });
+  return espacos.map(paraApi);
+}
+
 export async function buscarEspacoPorSlug(slug) {
   const espaco = await prisma.espaco.findUnique({ where: { slug } });
   if (!espaco) {

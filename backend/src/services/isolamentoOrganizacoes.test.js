@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../lib/prisma.js";
-import { atualizarEspaco, criarEspaco, excluirEspaco } from "./espacosService.js";
+import {
+  atualizarEspaco,
+  criarEspaco,
+  excluirEspaco,
+  listarEspacosDaOrganizacao,
+} from "./espacosService.js";
 import {
   atualizarObservacoesProprietario,
   atualizarStatusReserva,
@@ -183,5 +188,22 @@ describe("isolamento entre organizações", () => {
     const espaco = await criarEspaco(dadosEspacoValidos(`${PREFIXO_NOME} Espaco Novo`), orgA.id);
     const entidade = await prisma.espaco.findUnique({ where: { slug: espaco.slug } });
     expect(entidade.organizationId).toBe(orgA.id);
+  });
+
+  it("listarEspacosDaOrganizacao retorna todos os espaços da própria organização, nunca de outra", async () => {
+    const segundoEspacoA = await prisma.espaco.create({
+      data: {
+        ...dadosEspacoValidos(`${PREFIXO_NOME} Espaco A2`),
+        slug: `${PREFIXO_SLUG}-espaco-a2`,
+        organizationId: orgA.id,
+      },
+    });
+
+    const espacos = await listarEspacosDaOrganizacao(orgA.id);
+    const slugs = espacos.map((espaco) => espaco.slug);
+
+    expect(slugs).toContain(espacoA.slug);
+    expect(slugs).toContain(segundoEspacoA.slug);
+    expect(slugs).not.toContain(espacoB.slug);
   });
 });

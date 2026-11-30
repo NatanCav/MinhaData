@@ -174,6 +174,7 @@ Status: `[x]` concluída · `[ ]` pendente
 ---
 
 ### Etapa 3 — Suporte a múltiplos espaços por organização
+**Status:** [x] Concluída em 2026-11-29
 - **Objetivo:** permitir que uma organização administre mais de um espaço no mesmo painel.
 - **Problema que resolve:** hoje o painel assume implicitamente "um espaço só" em vários pontos de UI (ex.: seletor de espaço só aparece "se houver mais de um", mas nunca foi testado com mais de um de verdade).
 - **Funcionalidades envolvidas:** painel de espaços, painel de reservas, calendário, cadastro manual.
@@ -183,6 +184,7 @@ Status: `[x]` concluída · `[ ]` pendente
 - **Riscos técnicos:** baixo-médio — principalmente testar a experiência de uso real com 2+ espaços, não lógica nova complexa.
 - **Testes necessários:** teste manual com uma organização de 2 espaços na branch de dev.
 - **Critério de conclusão:** proprietário com 2+ espaços consegue alternar e gerenciar cada um sem ver dados cruzados.
+- **Resultado:** o painel (PainelEspacos, PainelReservas, PainelCalendario, PainelReservaManual) já lidava corretamente com N espaços na UI — o gap real era `getEspacosDoProprietario()` no frontend ser só um alias da listagem pública (todas as organizações), não uma listagem da própria organização. Criado `GET /api/espacos/minhas` (autenticado, filtra por `organizationId`) e atualizado o frontend para usá-lo. Validado com HTTP real contra `dev-multi-tenant`: organização de teste com 2 espaços retornou os 2, nenhum de outra organização.
 - **Commit sugerido:** `feat: valida e ajusta painel para multiplos espacos por organizacao`
 
 ---

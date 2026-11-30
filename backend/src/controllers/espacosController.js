@@ -9,6 +9,15 @@ export async function listar(_req, res, next) {
   }
 }
 
+export async function listarMinhas(req, res, next) {
+  try {
+    const espacos = await espacosService.listarEspacosDaOrganizacao(req.organizacaoId);
+    res.json(espacos);
+  } catch (erro) {
+    next(erro);
+  }
+}
+
 export async function obterPorSlug(req, res, next) {
   try {
     const espaco = await espacosService.buscarEspacoPorSlug(req.params.slug);
