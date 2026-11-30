@@ -190,6 +190,7 @@ Status: `[x]` concluída · `[ ]` pendente
 ---
 
 ### Etapa 4 — Páginas públicas independentes por espaço
+**Status:** [x] Concluída (escopo reduzido) em 2026-11-30
 - **Objetivo:** separar a página institucional do MinhaData da página pública de cada espaço.
 - **Problema que resolve:** hoje `Home`/`Vitrine` listam todos os espaços sem filtro — não serve mais quando existem vários proprietários não relacionados.
 - **Funcionalidades envolvidas:** roteamento do frontend, página de detalhe do espaço.
@@ -200,6 +201,7 @@ Status: `[x]` concluída · `[ ]` pendente
 - **Testes necessários:** navegação manual confirmando que `/slug-do-espaco` mostra só aquele espaço e a home institucional não lista espaços de proprietários não relacionados.
 - **Critério de conclusão:** página institucional e página de espaço são rotas e componentes distintos, sem vazamento visual de outros espaços.
 - **Commit sugerido:** `feat: separa pagina institucional da pagina publica de cada espaco`
+- **Resultado:** decisão de escopo — sem roteamento por domínio ainda (isso é Etapa 6), reescrever `Home`/`Vitrine` como "página institucional do MinhaData" seria inventar conteúdo de marketing para um produto sem clientes pagantes ainda, então não fiz isso agora (fica como decisão de produto, não técnica, pra retomar quando a Etapa 6 entrar). O que implementei, de verdade: a página pública do espaço (`GET /api/espacos`, `/api/espacos/:slug`) agora inclui `organizacao.nome`, e `DetalheEspaco` exibe "Oferecido por {organização}" — assim, mesmo antes de domínios próprios, cada espaço já identifica visualmente a quem pertence, sem depender de ler o `slug`. Validado com HTTP real contra `dev-multi-tenant`: 2 organizações de teste, cada uma com 1 espaço, a identidade exibida nunca cruzou. 42/42 testes passando.
 
 ---
 

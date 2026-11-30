@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../lib/prisma.js";
 import {
   atualizarEspaco,
+  buscarEspacoPorSlug,
   criarEspaco,
   excluirEspaco,
   listarEspacosDaOrganizacao,
@@ -205,5 +206,13 @@ describe("isolamento entre organizações", () => {
     expect(slugs).toContain(espacoA.slug);
     expect(slugs).toContain(segundoEspacoA.slug);
     expect(slugs).not.toContain(espacoB.slug);
+  });
+
+  it("buscarEspacoPorSlug (página pública) identifica a organização correta de cada espaço", async () => {
+    const detalheA = await buscarEspacoPorSlug(espacoA.slug);
+    const detalheB = await buscarEspacoPorSlug(espacoB.slug);
+
+    expect(detalheA.organizacao).toEqual({ nome: `${PREFIXO_NOME} Org A` });
+    expect(detalheB.organizacao).toEqual({ nome: `${PREFIXO_NOME} Org B` });
   });
 });

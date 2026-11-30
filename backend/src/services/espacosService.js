@@ -46,11 +46,18 @@ function paraApi(espaco) {
     comodidades: espaco.comodidades,
     informacoes: espaco.informacoes,
     disponivel: espaco.disponivel,
+    // Identifica o negócio por trás do espaço mesmo na página pública (sem
+    // login) — importante quando a plataforma passa a ter várias
+    // organizações não relacionadas entre si (ver PLANO_SAAS.md, Etapa 4).
+    organizacao: espaco.organization ? { nome: espaco.organization.nome } : null,
   };
 }
 
 export async function listarEspacos() {
-  const espacos = await prisma.espaco.findMany({ orderBy: { id: "asc" } });
+  const espacos = await prisma.espaco.findMany({
+    orderBy: { id: "asc" },
+    include: { organization: true },
+  });
   return espacos.map(paraApi);
 }
 
@@ -60,12 +67,16 @@ export async function listarEspacosDaOrganizacao(organizacaoId) {
   const espacos = await prisma.espaco.findMany({
     where: { organizationId: organizacaoId },
     orderBy: { id: "asc" },
+    include: { organization: true },
   });
   return espacos.map(paraApi);
 }
 
 export async function buscarEspacoPorSlug(slug) {
-  const espaco = await prisma.espaco.findUnique({ where: { slug } });
+  const espaco = await prisma.espaco.findUnique({
+    where: { slug },
+    include: { organization: true },
+  });
   if (!espaco) {
     throw new AppError("Espaço não encontrado.", 404);
   }

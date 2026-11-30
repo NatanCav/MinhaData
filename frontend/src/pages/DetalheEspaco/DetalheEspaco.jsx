@@ -162,6 +162,11 @@ export default function DetalheEspaco() {
                 </span>
                 <h1 className="text-2xl font-bold text-gray-900">{espaco.nome}</h1>
                 <p className="text-sm text-gray-500">{espaco.localizacao}</p>
+                {espaco.organizacao?.nome && (
+                  <p className="text-xs text-gray-400">
+                    Oferecido por {espaco.organizacao.nome}
+                  </p>
+                )}
 
                 <div className="flex items-center gap-1 text-sm">
                   <IconeEstrela className="h-4 w-4 text-emerald-600" />
