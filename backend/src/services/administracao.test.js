@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../lib/prisma.js";
-import { atualizarStatusOrganizacao, listarOrganizacoes } from "./administracaoService.js";
+import {
+  atualizarStatusOrganizacao,
+  listarOrganizacoes,
+  listarPagamentos,
+  registrarPagamento,
+} from "./administracaoService.js";
 import { listarEspacos } from "./espacosService.js";
 
 // Testes de integração contra o banco real da branch dev-multi-tenant (ver
@@ -41,6 +46,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await prisma.pagamento.deleteMany({ where: { organizationId: organizacao.id } });
   await prisma.espaco.deleteMany({ where: { slug: { startsWith: PREFIXO_SLUG } } });
   await prisma.organization.deleteMany({ where: { nome: { startsWith: PREFIXO_NOME } } });
   await prisma.user.deleteMany({ where: { email: { startsWith: PREFIXO_SLUG } } });
@@ -85,5 +91,51 @@ describe("administração da plataforma", () => {
   it("espaço de organização suspensa não fica visível ao público", async () => {
     const publicos = await listarEspacos();
     expect(publicos.map((item) => item.slug)).not.toContain(espaco.slug);
+  });
+
+  describe("registro manual de pagamento", () => {
+    it("rejeita organização inexistente", async () => {
+      await expect(
+        registrarPagamento(999999999, { valor: 59.9, dataPagamento: "2026-12-01", referenteA: "Dezembro/2026" })
+      ).rejects.toMatchObject({ statusCode: 404 });
+    });
+
+    it("rejeita valor inválido", async () => {
+      await expect(
+        registrarPagamento(organizacao.id, { valor: 0, dataPagamento: "2026-12-01", referenteA: "Dezembro/2026" })
+      ).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it("rejeita data inválida", async () => {
+      await expect(
+        registrarPagamento(organizacao.id, { valor: 59.9, dataPagamento: "não é uma data", referenteA: "Dezembro/2026" })
+      ).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it("rejeita referência vazia", async () => {
+      await expect(
+        registrarPagamento(organizacao.id, { valor: 59.9, dataPagamento: "2026-12-01", referenteA: "   " })
+      ).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it("registra o pagamento e aparece no histórico, do mais recente para o mais antigo", async () => {
+      await registrarPagamento(organizacao.id, {
+        valor: 500,
+        dataPagamento: "2026-11-01",
+        referenteA: "Implantação",
+      });
+      await registrarPagamento(organizacao.id, {
+        valor: 59.9,
+        dataPagamento: "2026-12-01",
+        referenteA: "Dezembro/2026",
+        observacoes: "Pago via Pix",
+      });
+
+      const pagamentos = await listarPagamentos(organizacao.id);
+      expect(pagamentos).toHaveLength(2);
+      expect(pagamentos[0].referenteA).toBe("Dezembro/2026");
+      expect(pagamentos[0].observacoes).toBe("Pago via Pix");
+      expect(pagamentos[1].referenteA).toBe("Implantação");
+    });
   });
 });

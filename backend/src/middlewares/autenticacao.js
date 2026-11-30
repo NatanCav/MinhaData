@@ -39,6 +39,11 @@ export function autenticarOpcional(req, _res, next) {
   next();
 }
 
+// Suspensa/cancelada bloqueiam o próprio painel (ex.: inadimplência,
+// encerramento) — diferente de "pendente", que é só onboarding e não deve
+// travar quem está configurando o primeiro espaço (ver Etapa 5).
+const STATUS_SEM_ACESSO_AO_PAINEL = ["suspensa", "cancelada"];
+
 // Além de exigir o papel de proprietário, carrega req.organizacaoId — toda
 // rota administrativa usa esse id pra filtrar os dados da própria
 // organização, nunca do sistema inteiro.
@@ -46,7 +51,7 @@ export async function exigirProprietario(req, _res, next) {
   try {
     const usuario = await prisma.user.findUnique({
       where: { id: req.usuarioId },
-      select: { role: true, organizacoes: { select: { id: true }, take: 1 } },
+      select: { role: true, organizacoes: { select: { id: true, status: true }, take: 1 } },
     });
 
     if (!usuario || usuario.role !== "PROPRIETARIO") {
@@ -56,6 +61,15 @@ export async function exigirProprietario(req, _res, next) {
     const organizacao = usuario.organizacoes[0];
     if (!organizacao) {
       return next(new AppError("Nenhuma organização associada a este usuário.", 403));
+    }
+
+    if (STATUS_SEM_ACESSO_AO_PAINEL.includes(organizacao.status)) {
+      return next(
+        new AppError(
+          "Sua organização está suspensa. Fale com o suporte do MinhaData para reativar o acesso.",
+          403
+        )
+      );
     }
 
     req.organizacaoId = organizacao.id;

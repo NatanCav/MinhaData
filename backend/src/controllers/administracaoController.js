@@ -20,3 +20,21 @@ export async function atualizarStatusOrganizacao(req, res, next) {
     next(erro);
   }
 }
+
+export async function listarPagamentos(req, res, next) {
+  try {
+    const pagamentos = await administracaoService.listarPagamentos(req.params.id);
+    res.json(pagamentos);
+  } catch (erro) {
+    next(erro);
+  }
+}
+
+export async function registrarPagamento(req, res, next) {
+  try {
+    const pagamento = await administracaoService.registrarPagamento(req.params.id, req.body ?? {});
+    res.status(201).json(pagamento);
+  } catch (erro) {
+    next(erro);
+  }
+}

@@ -65,9 +65,26 @@ model Organization {
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
 
-  espacos Espaco[]
+  espacos    Espaco[]
+  pagamentos Pagamento[]
 
   @@index([ownerId])
+}
+
+// Registro manual de pagamento (sem gateway ainda — PLANO_SAAS.md, Etapa 8).
+// Só histórico/bookkeeping: quem tem acesso a quê é decidido por
+// Organization.status, não por existir (ou não) um Pagamento.
+model Pagamento {
+  id             Int          @id @default(autoincrement())
+  organizationId Int
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  valor          Float
+  dataPagamento  DateTime
+  referenteA     String
+  observacoes    String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
 }
 
 model RefreshToken {

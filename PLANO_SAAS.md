@@ -255,6 +255,7 @@ Status: `[x]` concluída · `[ ]` pendente
 ---
 
 ### Etapa 8 — Gestão de assinaturas e planos
+**Status:** [x] Concluída em 2026-12-03
 - **Objetivo:** registrar e controlar o ciclo de vida comercial de cada organização, sem gateway de pagamento ainda.
 - **Problema que resolve:** sustentar o modelo R$500 + R$59,90/mês de forma rastreável.
 - **Funcionalidades envolvidas:** status de assinatura, registro manual de pagamento.
@@ -265,6 +266,7 @@ Status: `[x]` concluída · `[ ]` pendente
 - **Testes necessários:** confirmar que suspender uma organização bloqueia o acesso administrativo dela sem apagar nenhum dado.
 - **Critério de conclusão:** você consegue marcar manualmente uma organização como paga/pendente/suspensa e isso reflete no acesso dela.
 - **Commit sugerido:** `feat: adiciona controle manual de status de assinatura`
+- **Resultado:** corrigida uma lacuna da Etapa 5/7 — "suspensa"/"cancelada" bloqueavam só a visibilidade pública, não o painel; agora `exigirProprietario` também bloqueia essas duas (mas continua liberando "pendente", que é onboarding, não punição). Tabela `Pagamento` (valor, data, referência, observações) é só histórico/bookkeeping — quem decide acesso continua sendo `Organization.status`, atualizado à parte. `GET`/`POST /api/admin/organizacoes/:id/pagamentos` e seção "Ver pagamentos" na tela `/admin`. Validado com HTTP real: pagamento registrado e listado de verdade, suspender a organização bloqueou o painel do proprietário de verdade (não só em teste unitário). 89/89 testes passando, incluindo teste direto do middleware cobrindo exatamente o critério de conclusão desta etapa.
 
 ---
 
