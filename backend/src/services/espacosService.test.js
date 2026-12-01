@@ -5,6 +5,7 @@ import {
   gerarSlugUnico,
   normalizarComodidades,
   normalizarDominio,
+  normalizarGaleria,
   normalizarInformacoes,
 } from "./espacosService.js";
 
@@ -109,5 +110,42 @@ describe("dominioValido", () => {
 
   it("rejeita string vazia", () => {
     expect(dominioValido("")).toBe(false);
+  });
+});
+
+describe("normalizarGaleria", () => {
+  it("converte o formato antigo (string = URL de imagem) para o novo formato", () => {
+    expect(normalizarGaleria(["https://exemplo.com/foto.jpg"])).toEqual([
+      { url: "https://exemplo.com/foto.jpg", tipo: "imagem" },
+    ]);
+  });
+
+  it("mantém itens já no formato novo, aceitando imagem e vídeo", () => {
+    expect(
+      normalizarGaleria([
+        { url: "https://exemplo.com/foto.jpg", tipo: "imagem" },
+        { url: "https://exemplo.com/video.mp4", tipo: "video" },
+      ])
+    ).toEqual([
+      { url: "https://exemplo.com/foto.jpg", tipo: "imagem" },
+      { url: "https://exemplo.com/video.mp4", tipo: "video" },
+    ]);
+  });
+
+  it("trata tipo ausente ou inválido como imagem", () => {
+    expect(normalizarGaleria([{ url: "https://exemplo.com/a.jpg" }])).toEqual([
+      { url: "https://exemplo.com/a.jpg", tipo: "imagem" },
+    ]);
+    expect(normalizarGaleria([{ url: "https://exemplo.com/a.jpg", tipo: "gif" }])).toEqual([
+      { url: "https://exemplo.com/a.jpg", tipo: "imagem" },
+    ]);
+  });
+
+  it("descarta itens vazios ou inválidos", () => {
+    expect(normalizarGaleria(["", "   ", null, {}, { tipo: "video" }])).toEqual([]);
+  });
+
+  it("retorna lista vazia quando a entrada não é um array", () => {
+    expect(normalizarGaleria(undefined)).toEqual([]);
   });
 });
