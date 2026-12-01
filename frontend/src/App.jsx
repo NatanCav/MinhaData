@@ -40,107 +40,132 @@ function ehDominioPrincipal(hostname) {
   );
 }
 
-function App() {
-  const [resolucaoDominio, setResolucaoDominio] = useState(() =>
-    ehDominioPrincipal(window.location.hostname)
-      ? { carregando: false, espaco: null }
-      : { carregando: true, espaco: null }
+function DominioNaoConfigurado() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-2 px-6 text-center">
+      <p className="text-lg font-semibold text-gray-800">Este domínio ainda não está configurado.</p>
+      <p className="text-sm text-gray-500">
+        Verifique se o domínio foi aprovado e verificado corretamente no painel do MinhaData.
+      </p>
+    </div>
   );
+}
+
+function App() {
+  const principal = ehDominioPrincipal(window.location.hostname);
+
+  const [resolucaoDominio, setResolucaoDominio] = useState({
+    carregando: !principal,
+    espaco: null,
+  });
 
   useEffect(() => {
-    if (ehDominioPrincipal(window.location.hostname)) return;
+    if (principal) return;
 
     getEspacoPorDominio(window.location.hostname)
       .then((espaco) => setResolucaoDominio({ carregando: false, espaco }))
       .catch(() => setResolucaoDominio({ carregando: false, espaco: null }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só deve rodar uma vez, no bootstrap
   }, []);
 
-  // Domínio personalizado verificado: a página inteira é a do espaço, sem
-  // o resto do site (header/footer/rotas do MinhaData não fazem sentido
-  // num domínio dedicado a um único negócio).
-  if (!resolucaoDominio.carregando && resolucaoDominio.espaco) {
-    return <DetalheEspaco espacoPreCarregado={resolucaoDominio.espaco} />;
+  // Domínio que não é o principal do MinhaData: nunca cai pro site genérico
+  // (vitrine com todas as organizações) — ou mostra a página do espaço
+  // dono do domínio, ou um estado de "não configurado", nunca o meio-termo.
+  if (!principal && resolucaoDominio.carregando) {
+    return null;
   }
 
-  if (resolucaoDominio.carregando) {
-    return null;
+  if (!principal && !resolucaoDominio.espaco) {
+    return <DominioNaoConfigurado />;
   }
 
   return (
     <AuthProvider>
       <ReservaProvider>
         <div className="flex min-h-screen flex-col">
-          <Header />
+          {principal && <Header />}
 
           <div className="flex-1">
             <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/espacos" element={<Vitrine />} />
-              <Route path="/espacos/:slug" element={<DetalheEspaco />} />
+              {principal ? (
+                <>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/espacos" element={<Vitrine />} />
+                  <Route path="/espacos/:slug" element={<DetalheEspaco />} />
+                  <Route path="/login" element={<Login />} />
+                  <Route path="/cadastro" element={<Cadastro />} />
+                  <Route path="/esqueci-minha-senha" element={<EsqueciMinhaSenha />} />
+                  <Route
+                    path="/perfil"
+                    element={
+                      <ProtectedRoute>
+                        <Perfil />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/anunciar"
+                    element={
+                      <ProtectedRoute>
+                        <CriarOrganizacao />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/minhas-reservas"
+                    element={
+                      <ProtectedRoute>
+                        <MinhasReservas />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/configuracoes"
+                    element={
+                      <ProtectedRoute>
+                        <Configuracoes />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin"
+                    element={
+                      <ProtectedRoute somenteAdmin>
+                        <AdminOrganizacoes />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/gestao"
+                    element={
+                      <ProtectedRoute requiredRole={PAPEL_PROPRIETARIO}>
+                        <PainelLayout />
+                      </ProtectedRoute>
+                    }
+                  >
+                    <Route index element={<Painel />} />
+                    <Route path="reservas" element={<PainelReservas />} />
+                    <Route path="reservas/nova" element={<PainelReservaManual />} />
+                    <Route path="calendario" element={<PainelCalendario />} />
+                    <Route path="espacos" element={<PainelEspacos />} />
+                    <Route path="espacos/novo" element={<PainelEspacoForm />} />
+                    <Route path="espacos/:slug/editar" element={<PainelEspacoForm />} />
+                  </Route>
+                </>
+              ) : (
+                // Domínio personalizado verificado: a página inteira é a do
+                // espaço dono do domínio, sem o resto do site — qualquer
+                // caminho que não seja /reserva mostra o mesmo espaço.
+                <Route
+                  path="*"
+                  element={<DetalheEspaco espacoPreCarregado={resolucaoDominio.espaco} />}
+                />
+              )}
               <Route path="/reserva" element={<ConfirmarReserva />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/cadastro" element={<Cadastro />} />
-              <Route path="/esqueci-minha-senha" element={<EsqueciMinhaSenha />} />
-              <Route
-                path="/perfil"
-                element={
-                  <ProtectedRoute>
-                    <Perfil />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/anunciar"
-                element={
-                  <ProtectedRoute>
-                    <CriarOrganizacao />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/minhas-reservas"
-                element={
-                  <ProtectedRoute>
-                    <MinhasReservas />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/configuracoes"
-                element={
-                  <ProtectedRoute>
-                    <Configuracoes />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/admin"
-                element={
-                  <ProtectedRoute somenteAdmin>
-                    <AdminOrganizacoes />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/gestao"
-                element={
-                  <ProtectedRoute requiredRole={PAPEL_PROPRIETARIO}>
-                    <PainelLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<Painel />} />
-                <Route path="reservas" element={<PainelReservas />} />
-                <Route path="reservas/nova" element={<PainelReservaManual />} />
-                <Route path="calendario" element={<PainelCalendario />} />
-                <Route path="espacos" element={<PainelEspacos />} />
-                <Route path="espacos/novo" element={<PainelEspacoForm />} />
-                <Route path="espacos/:slug/editar" element={<PainelEspacoForm />} />
-              </Route>
             </Routes>
           </div>
 
-          <Footer />
+          {principal && <Footer />}
         </div>
       </ReservaProvider>
     </AuthProvider>

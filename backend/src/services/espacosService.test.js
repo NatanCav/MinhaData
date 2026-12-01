@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   dominioValido,
   gerarSlugBase,
+  gerarSlugUnico,
   normalizarComodidades,
   normalizarDominio,
   normalizarInformacoes,
@@ -24,6 +25,17 @@ describe("gerarSlugBase", () => {
 
   it("colapsa múltiplos separadores em um único hífen", () => {
     expect(gerarSlugBase("Salão   de --- Festas")).toBe("salao-de-festas");
+  });
+});
+
+describe("gerarSlugUnico", () => {
+  it("nunca gera um slug igual a uma palavra reservada pelas rotas de /api/espacos", async () => {
+    // "minhas" e "por-dominio" são segmentos literais em
+    // GET /api/espacos/minhas e GET /api/espacos/por-dominio/:dominio — um
+    // espaço com esse slug nunca seria alcançável por GET /api/espacos/:slug,
+    // porque o Express casa a rota literal antes da rota com parâmetro.
+    expect(await gerarSlugUnico("Minhas")).toBe("minhas-2");
+    expect(await gerarSlugUnico("Por Domínio")).toBe("por-dominio-2");
   });
 });
 

@@ -6,6 +6,11 @@ import { nomeRegistroVerificacao, resolverTxt, tokenConfere } from "../lib/domin
 const REGEX_DIACRITICOS = /[̀-ͯ]/g;
 const REGEX_DOMINIO = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/;
 
+// Palavras usadas como segmento literal nas rotas de /api/espacos — um
+// espaço com slug igual a uma dessas nunca seria alcançável pela rota
+// pública /:slug, porque o Express casa a rota literal primeiro.
+const SLUGS_RESERVADOS = new Set(["minhas", "por-dominio"]);
+
 export function gerarSlugBase(nome) {
   return nome
     .trim()
@@ -16,12 +21,17 @@ export function gerarSlugBase(nome) {
     .replace(/(^-|-$)/g, "");
 }
 
-async function gerarSlugUnico(nome) {
+async function slugEmUso(slug) {
+  if (SLUGS_RESERVADOS.has(slug)) return true;
+  return Boolean(await prisma.espaco.findUnique({ where: { slug } }));
+}
+
+export async function gerarSlugUnico(nome) {
   const slugBase = gerarSlugBase(nome);
   let slug = slugBase;
   let sufixo = 2;
 
-  while (await prisma.espaco.findUnique({ where: { slug } })) {
+  while (await slugEmUso(slug)) {
     slug = `${slugBase}-${sufixo}`;
     sufixo += 1;
   }
