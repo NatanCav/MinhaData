@@ -3,9 +3,10 @@ import { AppError } from "../middlewares/AppError.js";
 
 // Nesta primeira versão, 1 User (PROPRIETARIO) administra exatamente 1
 // Organization — por isso basta buscar pelo ownerId, sem precisar de
-// seletor explícito de organização.
+// seletor explícito de organização. Organization.ownerId é @unique no
+// banco, então essa é uma busca por chave única, não uma suposição.
 export async function buscarOrganizacaoDoProprietario(usuarioId) {
-  return prisma.organization.findFirst({ where: { ownerId: usuarioId } });
+  return prisma.organization.findUnique({ where: { ownerId: usuarioId } });
 }
 
 function paraApi(organizacao) {
@@ -35,13 +36,23 @@ export async function criarOrganizacao(usuarioId, dados) {
     throw new AppError("Você já tem uma organização cadastrada.", 409);
   }
 
-  const organizacao = await prisma.$transaction(async (tx) => {
-    const novaOrganizacao = await tx.organization.create({
-      data: { nome, ownerId: usuarioId, status: "pendente" },
+  try {
+    const organizacao = await prisma.$transaction(async (tx) => {
+      const novaOrganizacao = await tx.organization.create({
+        data: { nome, ownerId: usuarioId, status: "pendente" },
+      });
+      await tx.user.update({ where: { id: usuarioId }, data: { role: "PROPRIETARIO" } });
+      return novaOrganizacao;
     });
-    await tx.user.update({ where: { id: usuarioId }, data: { role: "PROPRIETARIO" } });
-    return novaOrganizacao;
-  });
 
-  return paraApi(organizacao);
+    return paraApi(organizacao);
+  } catch (erro) {
+    // ownerId é @unique — fecha a corrida entre o find acima e este create
+    // (duas chamadas concorrentes não conseguem mais criar 2 organizações
+    // para o mesmo usuário; a segunda cai aqui em vez de duplicar).
+    if (erro.code === "P2002") {
+      throw new AppError("Você já tem uma organização cadastrada.", 409);
+    }
+    throw erro;
+  }
 }

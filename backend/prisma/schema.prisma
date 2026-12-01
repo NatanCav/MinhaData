@@ -60,15 +60,19 @@ model Organization {
   id        Int               @id @default(autoincrement())
   nome      String
   status    StatusOrganizacao @default(ativa)
-  ownerId   Int
+  // @unique (não só @@index) fecha de vez uma race condition: sem isso,
+  // duas chamadas concorrentes a POST /api/organizacoes do mesmo usuário
+  // novo poderiam passar o find-then-create e criar 2 organizações pra
+  // ele (revisão de segurança, Etapa 10). Decisão de "1 usuário = 1
+  // organização nesta primeira versão" já estava no código; isso só move
+  // a garantia pro banco.
+  ownerId   Int               @unique
   owner     User              @relation(fields: [ownerId], references: [id])
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
 
   espacos    Espaco[]
   pagamentos Pagamento[]
-
-  @@index([ownerId])
 }
 
 // Registro manual de pagamento (sem gateway ainda — PLANO_SAAS.md, Etapa 8).

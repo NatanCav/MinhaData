@@ -278,11 +278,16 @@ Status: `[x]` concluída · `[ ]` pendente
 ---
 
 ### Etapa 10 — Segurança, testes finais e preparação comercial
+**Status:** [x] Parcialmente concluída em 2026-12-04 — falta só a parte que não é técnica.
 - **Objetivo:** revisão final antes de vender para o primeiro cliente fora da família.
 - **Funcionalidades envolvidas:** tudo.
 - **Riscos técnicos/comerciais:** resolver Vercel Pro (uso comercial) e Resend com domínio verificado — ambos **bloqueadores reais**, não detalhes.
 - **Critério de conclusão:** checklist de segurança revisado, planos pagos de Vercel/Resend resolvidos, testes de isolamento rodando no CI (se houver) ou pelo menos documentados como rotina antes de cada deploy.
 - **Commit sugerido:** `chore: checklist final de seguranca antes do lancamento comercial`
+- **Resultado:**
+  - **Revisão de segurança** (agente dedicado, focado nas mudanças desta branch): nenhuma vulnerabilidade com confiança ≥6/10 — sem SQL injection (zero SQL bruto no backend), sem rota administrativa desprotegida, sem IDOR entre organizações, sem SSRF na verificação de domínio, sem mass assignment (`organizationId`/`isAdminPlataforma`/`status` nunca vêm do corpo da requisição). Único achado (abaixo da régua de "finding", mas corrigido por ser barato): condição de corrida em `criarOrganizacao` — duas chamadas concorrentes de `POST /api/organizacoes` da mesma conta nova poderiam, em teoria, criar 2 organizações para ela (nunca vazamento entre organizações diferentes). Corrigido com `Organization.ownerId @unique` no banco — fecha a corrida na própria constraint, não só na checagem da aplicação.
+  - **CI**: criado `.github/workflows/backend-tests.yml` — roda lint + os 89 testes do backend (reais, contra `dev-multi-tenant`) em todo push/PR, com `concurrency` fixo pra runs não colidirem no banco compartilhado. Depende de dois secrets do repositório (`DATABASE_URL`, `DIRECT_URL` da branch `dev-multi-tenant`) que só o usuário pode cadastrar.
+  - **Bloqueadores comerciais reais (não resolvíveis por código, decisão/ação do usuário):** plano Vercel Pro (Hobby é só para uso não-comercial) e domínio verificado no Resend (hoje só entrega para o e-mail da própria conta) — ambos pendentes até haver um cliente de fora da família.
 
 ---
 
