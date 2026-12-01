@@ -1,9 +1,4 @@
-import {
-  IconeCalendario,
-  IconeGaleria,
-  IconePainel,
-  IconeWhatsapp,
-} from "../ui/Icones";
+import { IconeCalendario, IconeGaleria, IconeWhatsapp } from "../ui/Icones";
 import SectionTitle from "../ui/SectionTitle";
 import Card from "../ui/Card";
 
@@ -13,28 +8,21 @@ const BENEFICIOS = [
     icone: IconeGaleria,
     titulo: "Catálogo digital",
     descricao:
-      "Vitrine completa com fotos, preços e detalhes de cada espaço, sempre atualizada.",
+      "Veja fotos, preços e detalhes de cada espaço antes de decidir, sempre atualizados.",
   },
   {
     id: "agendamento",
     icone: IconeCalendario,
     titulo: "Agendamento simples",
     descricao:
-      "O cliente escolhe data e horário e envia o pedido de reserva em poucos cliques.",
-  },
-  {
-    id: "painel",
-    icone: IconePainel,
-    titulo: "Painel de gestão",
-    descricao:
-      "Aprove ou recuse reservas e cadastre novos espaços em um só lugar.",
+      "Escolha a data e o horário e envie o pedido de reserva em poucos cliques.",
   },
   {
     id: "whatsapp",
     icone: IconeWhatsapp,
     titulo: "Fechamento pelo WhatsApp",
     descricao:
-      "Combine o valor do sinal, tire dúvidas e finalize os detalhes da reserva direto com o proprietário pelo WhatsApp.",
+      "Combine o valor do sinal, tire dúvidas e finalize os detalhes direto com o proprietário.",
   },
 ];
 
@@ -48,10 +36,10 @@ export default function Beneficios() {
           subtitulo="Menos mensagens perdidas, mais reservas confirmadas."
           className="mb-8"
         >
-          Como funciona
+          Como funciona pra reservar
         </SectionTitle>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           {BENEFICIOS.map(({ id, icone: Icone, titulo, descricao }) => (
             <Card key={id} className="flex flex-col items-start gap-3">
               <span className="rounded-lg bg-emerald-100 p-2 text-emerald-700">
