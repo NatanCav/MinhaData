@@ -48,7 +48,7 @@ function formatarValor(valor) {
   return `R$ ${Number(valor).toFixed(2)}`;
 }
 
-function PagamentosOrganizacao({ organizacaoId, onMensagem }) {
+function PagamentosOrganizacao({ organizacaoId, onMensagem, onRegistrado }) {
   const [pagamentos, setPagamentos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [valor, setValor] = useState("");
@@ -85,6 +85,7 @@ function PagamentosOrganizacao({ organizacaoId, onMensagem }) {
       setData("");
       setReferencia("");
       onMensagem("Pagamento registrado com sucesso.", "sucesso");
+      onRegistrado?.(pagamento);
     } catch (erroRegistro) {
       setErro(erroRegistro.message || "Não foi possível registrar o pagamento.");
     } finally {
@@ -92,8 +93,26 @@ function PagamentosOrganizacao({ organizacaoId, onMensagem }) {
     }
   }
 
+  function preencherImplantacao() {
+    setValor("500");
+    setData(new Date().toISOString().slice(0, 10));
+    setReferencia("Implantação");
+    setErro(null);
+  }
+
   return (
     <div className="flex flex-col gap-4 border-t border-gray-100 pt-4">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-semibold text-gray-700">Registrar pagamento</p>
+        <button
+          type="button"
+          onClick={preencherImplantacao}
+          className="text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline"
+        >
+          Preencher implantação (R$ 500)
+        </button>
+      </div>
+
       <form
         onSubmit={handleRegistrar}
         className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_1.5fr_auto] sm:items-end"
@@ -183,6 +202,15 @@ export default function AdminOrganizacoes() {
     }
   }
 
+  function handlePagamentoRegistrado(organizacaoId, pagamento) {
+    if (!/implanta/i.test(pagamento.referenteA)) return;
+    setOrganizacoes((atual) =>
+      atual.map((item) =>
+        item.id === organizacaoId ? { ...item, implantacaoPaga: true } : item
+      )
+    );
+  }
+
   return (
     <div className="bg-gray-50">
       <Container as="main" className="py-8">
@@ -221,6 +249,11 @@ export default function AdminOrganizacoes() {
                         <p className="text-lg font-bold text-gray-800">{organizacao.nome}</p>
                         <Badge tom={STATUS_TOM[organizacao.status]}>
                           {STATUS_LABEL[organizacao.status]}
+                        </Badge>
+                        <Badge tom={organizacao.implantacaoPaga ? "emerald" : "gray"}>
+                          {organizacao.implantacaoPaga
+                            ? "Implantação paga"
+                            : "Implantação pendente"}
                         </Badge>
                       </div>
                       <p className="text-sm text-gray-500">
@@ -262,6 +295,9 @@ export default function AdminOrganizacoes() {
                     <PagamentosOrganizacao
                       organizacaoId={organizacao.id}
                       onMensagem={mostrarToast}
+                      onRegistrado={(pagamento) =>
+                        handlePagamentoRegistrado(organizacao.id, pagamento)
+                      }
                     />
                   )}
                 </Card>

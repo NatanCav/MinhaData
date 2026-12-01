@@ -61,6 +61,7 @@ describe("administração da plataforma", () => {
     expect(encontrada.status).toBe("pendente");
     expect(encontrada.owner).toEqual({ nome: usuario.nome, email: usuario.email });
     expect(encontrada.totalEspacos).toBe(1);
+    expect(encontrada.implantacaoPaga).toBe(false);
   });
 
   it("rejeita status inválido", async () => {
@@ -136,6 +137,10 @@ describe("administração da plataforma", () => {
       expect(pagamentos[0].referenteA).toBe("Dezembro/2026");
       expect(pagamentos[0].observacoes).toBe("Pago via Pix");
       expect(pagamentos[1].referenteA).toBe("Implantação");
+
+      const organizacoes = await listarOrganizacoes();
+      const encontrada = organizacoes.find((item) => item.id === organizacao.id);
+      expect(encontrada.implantacaoPaga).toBe(true);
     });
   });
 });

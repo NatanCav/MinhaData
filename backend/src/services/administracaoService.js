@@ -3,6 +3,12 @@ import { AppError } from "../middlewares/AppError.js";
 
 const STATUS_VALIDOS = ["ativa", "pendente", "suspensa", "cancelada"];
 
+// "Implantação" é só uma convenção de texto em Pagamento.referenteA — não
+// existe um tipo de pagamento estruturado (ver registrarPagamento). Server
+// e frontend concordam no mesmo termo pra reconhecer isso num relance na
+// lista, sem precisar abrir o histórico de cada organização.
+const REFERENCIA_IMPLANTACAO = "implanta";
+
 function paraApi(organizacao) {
   return {
     id: organizacao.id,
@@ -14,16 +20,24 @@ function paraApi(organizacao) {
       email: organizacao.owner.email,
     },
     totalEspacos: organizacao.espacos.length,
+    implantacaoPaga: organizacao.pagamentos.length > 0,
   };
 }
+
+const INCLUDE_PARA_LISTAGEM = {
+  owner: { select: { nome: true, email: true } },
+  espacos: { select: { id: true } },
+  pagamentos: {
+    where: { referenteA: { contains: REFERENCIA_IMPLANTACAO, mode: "insensitive" } },
+    select: { id: true },
+    take: 1,
+  },
+};
 
 export async function listarOrganizacoes() {
   const organizacoes = await prisma.organization.findMany({
     orderBy: { createdAt: "desc" },
-    include: {
-      owner: { select: { nome: true, email: true } },
-      espacos: { select: { id: true } },
-    },
+    include: INCLUDE_PARA_LISTAGEM,
   });
   return organizacoes.map(paraApi);
 }
@@ -38,10 +52,7 @@ export async function atualizarStatusOrganizacao(id, novoStatus) {
   const organizacaoAtualizada = await prisma.organization.update({
     where: { id: organizacao.id },
     data: { status: novoStatus },
-    include: {
-      owner: { select: { nome: true, email: true } },
-      espacos: { select: { id: true } },
-    },
+    include: INCLUDE_PARA_LISTAGEM,
   });
 
   return paraApi(organizacaoAtualizada);
