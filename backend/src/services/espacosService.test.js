@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  dominioValido,
   gerarSlugBase,
+  gerarSlugUnico,
   normalizarComodidades,
+  normalizarDominio,
   normalizarGaleria,
   normalizarInformacoes,
 } from "./espacosService.js";
@@ -23,6 +26,17 @@ describe("gerarSlugBase", () => {
 
   it("colapsa múltiplos separadores em um único hífen", () => {
     expect(gerarSlugBase("Salão   de --- Festas")).toBe("salao-de-festas");
+  });
+});
+
+describe("gerarSlugUnico", () => {
+  it("nunca gera um slug igual a uma palavra reservada pelas rotas de /api/espacos", async () => {
+    // "minhas" e "por-dominio" são segmentos literais em
+    // GET /api/espacos/minhas e GET /api/espacos/por-dominio/:dominio — um
+    // espaço com esse slug nunca seria alcançável por GET /api/espacos/:slug,
+    // porque o Express casa a rota literal antes da rota com parâmetro.
+    expect(await gerarSlugUnico("Minhas")).toBe("minhas-2");
+    expect(await gerarSlugUnico("Por Domínio")).toBe("por-dominio-2");
   });
 });
 
@@ -64,6 +78,38 @@ describe("normalizarInformacoes", () => {
 
   it("retorna lista vazia quando a entrada não é um array", () => {
     expect(normalizarInformacoes(undefined)).toEqual([]);
+  });
+});
+
+describe("normalizarDominio", () => {
+  it("remove protocolo, caminho e espaços, deixa minúsculo", () => {
+    expect(normalizarDominio("  https://MeuSite.com.br/pagina  ")).toBe("meusite.com.br");
+  });
+
+  it("aceita um domínio já limpo sem alterar", () => {
+    expect(normalizarDominio("meusite.com.br")).toBe("meusite.com.br");
+  });
+
+  it("trata entrada ausente como string vazia", () => {
+    expect(normalizarDominio(undefined)).toBe("");
+  });
+});
+
+describe("dominioValido", () => {
+  it("aceita domínios com dois ou mais níveis", () => {
+    expect(dominioValido("meusite.com.br")).toBe(true);
+    expect(dominioValido("meusite.com")).toBe(true);
+  });
+
+  it("rejeita domínio sem ponto, com espaço ou com hífen nas pontas", () => {
+    expect(dominioValido("meusite")).toBe(false);
+    expect(dominioValido("meu site.com")).toBe(false);
+    expect(dominioValido("-meusite.com")).toBe(false);
+    expect(dominioValido("meusite-.com")).toBe(false);
+  });
+
+  it("rejeita string vazia", () => {
+    expect(dominioValido("")).toBe(false);
   });
 });
 

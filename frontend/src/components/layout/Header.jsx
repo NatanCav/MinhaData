@@ -54,12 +54,19 @@ export default function Header() {
 
           {autenticado ? (
             <>
-              {usuario.role === PAPEL_PROPRIETARIO && (
+              {usuario.role === PAPEL_PROPRIETARIO ? (
                 <Link
                   to="/gestao"
                   className="rounded text-sm font-medium text-gray-600 transition-colors hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
                 >
                   Painel de gestão
+                </Link>
+              ) : (
+                <Link
+                  to="/anunciar"
+                  className="rounded text-sm font-medium text-gray-600 transition-colors hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+                >
+                  Anuncie seu espaço
                 </Link>
               )}
               <Link
@@ -126,13 +133,21 @@ export default function Header() {
 
           {autenticado ? (
             <>
-              {usuario.role === PAPEL_PROPRIETARIO && (
+              {usuario.role === PAPEL_PROPRIETARIO ? (
                 <Link
                   to="/gestao"
                   onClick={() => setMenuAberto(false)}
                   className="rounded text-sm font-medium text-gray-600 transition-colors hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
                 >
                   Painel de gestão
+                </Link>
+              ) : (
+                <Link
+                  to="/anunciar"
+                  onClick={() => setMenuAberto(false)}
+                  className="rounded text-sm font-medium text-gray-600 transition-colors hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+                >
+                  Anuncie seu espaço
                 </Link>
               )}
               <Link

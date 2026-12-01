@@ -78,14 +78,20 @@ function EsqueletoDetalhe() {
   );
 }
 
-export default function DetalheEspaco() {
+// espacoPreCarregado: usado quando o espaço já foi resolvido antes de
+// renderizar (ex.: domínio personalizado, Etapa 6 — a resolução acontece no
+// bootstrap do App.jsx a partir de window.location.hostname, então aqui não
+// precisa buscar de novo nem depender de um :slug na URL).
+export default function DetalheEspaco({ espacoPreCarregado }) {
   const { slug } = useParams();
-  const [espaco, setEspaco] = useState(null);
-  const [carregando, setCarregando] = useState(true);
+  const [espaco, setEspaco] = useState(espacoPreCarregado ?? null);
+  const [carregando, setCarregando] = useState(!espacoPreCarregado);
   const [erro, setErro] = useState(null);
   const [imagemAtiva, setImagemAtiva] = useState(0);
 
   useEffect(() => {
+    if (espacoPreCarregado) return;
+
     getEspacoPorSlug(slug)
       .then((data) => {
         setEspaco(data);
@@ -93,7 +99,7 @@ export default function DetalheEspaco() {
       })
       .catch(() => setErro("Não foi possível encontrar esse espaço."))
       .finally(() => setCarregando(false));
-  }, [slug]);
+  }, [slug, espacoPreCarregado]);
 
   return (
     <div className="bg-gray-50">
@@ -195,6 +201,11 @@ export default function DetalheEspaco() {
                 </span>
                 <h1 className="text-2xl font-bold text-gray-900">{espaco.nome}</h1>
                 <p className="text-sm text-gray-500">{espaco.localizacao}</p>
+                {espaco.organizacao?.nome && (
+                  <p className="text-xs text-gray-400">
+                    Oferecido por {espaco.organizacao.nome}
+                  </p>
+                )}
 
                 <div className="flex items-center gap-1 text-sm">
                   <IconeEstrela className="h-4 w-4 text-emerald-600" />

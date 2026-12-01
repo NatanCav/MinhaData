@@ -30,6 +30,7 @@ function paraApi(usuario) {
     role: usuario.role === "PROPRIETARIO" ? "proprietario" : "cliente",
     doisFatoresAtivo: usuario.doisFatoresAtivo,
     precisaConfigurarDoisFatores: usuario.tipoConta === "PJ" && !usuario.doisFatoresAtivo,
+    isAdminPlataforma: usuario.isAdminPlataforma,
   };
 }
 
