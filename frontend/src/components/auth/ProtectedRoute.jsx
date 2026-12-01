@@ -2,7 +2,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/useAuth";
 import Spinner from "../ui/Spinner";
 
-export default function ProtectedRoute({ children, requiredRole }) {
+export default function ProtectedRoute({ children, requiredRole, somenteAdmin }) {
   const { autenticado, carregandoSessao, usuario } = useAuth();
   const localizacao = useLocation();
 
@@ -21,6 +21,10 @@ export default function ProtectedRoute({ children, requiredRole }) {
   }
 
   if (requiredRole && usuario.role !== requiredRole) {
+    return <Navigate to="/" replace />;
+  }
+
+  if (somenteAdmin && !usuario.isAdminPlataforma) {
     return <Navigate to="/" replace />;
   }
 

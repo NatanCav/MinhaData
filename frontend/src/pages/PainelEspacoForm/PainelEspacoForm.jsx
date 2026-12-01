@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import SectionTitle from "../../components/ui/SectionTitle";
 import Card from "../../components/ui/Card";
+import Badge from "../../components/ui/Badge";
 import Input from "../../components/ui/Input";
 import Textarea from "../../components/ui/Textarea";
 import Select from "../../components/ui/Select";
@@ -13,8 +14,11 @@ import ListaEditavel from "../../components/ui/ListaEditavel";
 import {
   atualizarEspaco,
   criarEspaco,
+  definirDominio,
   getEspacoDoProprietarioPorSlug,
+  removerDominio,
   uploadImagem,
+  verificarDominio,
 } from "../../services/espacosService";
 
 const REGEX_DIACRITICOS = /[̀-ͯ]/g;
@@ -27,6 +31,150 @@ function gerarIdComodidade(label) {
     .replace(REGEX_DIACRITICOS, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
+}
+
+function GerenciarDominio({ slug, dominio, onAtualizar }) {
+  const [valor, setValor] = useState("");
+  const [erro, setErro] = useState(null);
+  const [salvando, setSalvando] = useState(false);
+  const [verificando, setVerificando] = useState(false);
+  const [removendo, setRemovendo] = useState(false);
+
+  async function handleDefinir(evento) {
+    evento.preventDefault();
+    setErro(null);
+
+    if (!valor.trim()) {
+      setErro("Informe um domínio.");
+      return;
+    }
+
+    setSalvando(true);
+    try {
+      const resultado = await definirDominio(slug, valor.trim());
+      onAtualizar({
+        valor: resultado.dominio,
+        verificado: resultado.dominioVerificado,
+        token: resultado.tokenVerificacao,
+        nomeRegistroTxt: resultado.nomeRegistroTxt,
+      });
+      setValor("");
+    } catch (erroDefinir) {
+      setErro(erroDefinir.message || "Não foi possível definir o domínio.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function handleVerificar() {
+    setErro(null);
+    setVerificando(true);
+    try {
+      const resultado = await verificarDominio(slug);
+      onAtualizar((atual) => ({ ...atual, verificado: resultado.dominioVerificado }));
+    } catch (erroVerificar) {
+      setErro(erroVerificar.message || "Não foi possível verificar o domínio.");
+    } finally {
+      setVerificando(false);
+    }
+  }
+
+  async function handleRemover() {
+    const confirmado = window.confirm("Remover o domínio personalizado deste espaço?");
+    if (!confirmado) return;
+
+    setRemovendo(true);
+    try {
+      await removerDominio(slug);
+      onAtualizar(null);
+    } catch (erroRemover) {
+      setErro(erroRemover.message || "Não foi possível remover o domínio.");
+    } finally {
+      setRemovendo(false);
+    }
+  }
+
+  return (
+    <Card className="flex max-w-2xl flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <p className="text-sm font-semibold text-gray-800">Domínio personalizado</p>
+        <p className="text-sm text-gray-500">
+          Divulgue este espaço com seu próprio domínio (ex.: meusite.com.br) em vez do endereço
+          padrão da MinhaData.
+        </p>
+      </div>
+
+      {!dominio && (
+        <form onSubmit={handleDefinir} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <Input
+            id="novo-dominio"
+            label="Domínio"
+            placeholder="meusite.com.br"
+            value={valor}
+            onChange={(evento) => {
+              setValor(evento.target.value);
+              setErro(null);
+            }}
+            erro={erro}
+            className="sm:flex-1"
+          />
+          <Button type="submit" carregando={salvando}>
+            Definir domínio
+          </Button>
+        </form>
+      )}
+
+      {dominio && (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm font-medium text-gray-800">{dominio.valor}</p>
+            <Badge tom={dominio.verificado ? "emerald" : "amber"}>
+              {dominio.verificado ? "Verificado" : "Aguardando verificação"}
+            </Badge>
+          </div>
+
+          {!dominio.verificado && dominio.nomeRegistroTxt && (
+            <div className="flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              <p>
+                Para comprovar que você é o dono desse domínio, crie um registro DNS do tipo{" "}
+                <strong>TXT</strong>:
+              </p>
+              <p>
+                Nome:{" "}
+                <code className="rounded bg-white px-1.5 py-0.5">{dominio.nomeRegistroTxt}</code>
+              </p>
+              <p>
+                Valor:{" "}
+                <code className="break-all rounded bg-white px-1.5 py-0.5">{dominio.token}</code>
+              </p>
+              <p className="text-xs">
+                A propagação do DNS pode levar algumas horas depois de criar o registro.
+              </p>
+            </div>
+          )}
+
+          {erro && <p className="text-xs text-red-500">{erro}</p>}
+
+          <div className="flex flex-wrap gap-2">
+            {!dominio.verificado && (
+              <Button variante="secundario" carregando={verificando} onClick={handleVerificar}>
+                Verificar agora
+              </Button>
+            )}
+            <Button
+              variante="secundario"
+              className="text-red-500 hover:text-red-600"
+              disabled={removendo}
+              carregando={removendo}
+              onClick={handleRemover}
+            >
+              Remover domínio
+            </Button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
 }
 
 // Aceita tanto o formato antigo da galeria (string = URL de imagem) quanto
@@ -63,6 +211,7 @@ export default function PainelEspacoForm() {
   const [enviando, setEnviando] = useState(false);
   const [carregando, setCarregando] = useState(modoEdicao);
   const [erroCarregamento, setErroCarregamento] = useState(null);
+  const [dominio, setDominio] = useState(null);
 
   useEffect(() => {
     if (!modoEdicao) return;
@@ -85,6 +234,16 @@ export default function PainelEspacoForm() {
           informacoes: Array.isArray(espaco.informacoes) ? espaco.informacoes : [],
           disponivel: espaco.disponivel,
         });
+        setDominio(
+          espaco.dominioPersonalizado
+            ? {
+                valor: espaco.dominioPersonalizado,
+                verificado: espaco.dominioVerificado,
+                token: espaco.dominioTokenVerificacao,
+                nomeRegistroTxt: espaco.dominioNomeRegistroTxt,
+              }
+            : null
+        );
       })
       .catch(() => setErroCarregamento("Não foi possível carregar este espaço."))
       .finally(() => setCarregando(false));
@@ -394,6 +553,10 @@ export default function PainelEspacoForm() {
           </Button>
         </div>
       </Card>
+
+      {modoEdicao && (
+        <GerenciarDominio slug={slug} dominio={dominio} onAtualizar={setDominio} />
+      )}
     </div>
   );
 }

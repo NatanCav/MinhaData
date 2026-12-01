@@ -18,6 +18,13 @@ enum Role {
   PROPRIETARIO
 }
 
+enum StatusOrganizacao {
+  ativa
+  pendente
+  suspensa
+  cancelada
+}
+
 model User {
   id        Int       @id @default(autoincrement())
   nome      String
@@ -29,6 +36,10 @@ model User {
   tipoConta TipoConta @default(PF)
   role      Role      @default(CLIENTE)
   contatosWhatsapp Json @default("[]")
+  // Dono da plataforma MinhaData — não se relaciona com role/Organization:
+  // continua podendo ser CLIENTE ou PROPRIETARIO da própria organização,
+  // além de administrar todas as outras (PLANO_SAAS.md, Etapa 7).
+  isAdminPlataforma Boolean @default(false)
 
   doisFatoresAtivo         Boolean @default(false)
   doisFatoresSecret        String?
@@ -42,6 +53,42 @@ model User {
   refreshTokens          RefreshToken[]
   tokensRecuperacaoSenha PasswordResetToken[]
   verificacoesTelefone   VerificacaoTelefone[]
+  organizacoes           Organization[]
+}
+
+model Organization {
+  id        Int               @id @default(autoincrement())
+  nome      String
+  status    StatusOrganizacao @default(ativa)
+  // @unique (não só @@index) fecha de vez uma race condition: sem isso,
+  // duas chamadas concorrentes a POST /api/organizacoes do mesmo usuário
+  // novo poderiam passar o find-then-create e criar 2 organizações pra
+  // ele (revisão de segurança, Etapa 10). Decisão de "1 usuário = 1
+  // organização nesta primeira versão" já estava no código; isso só move
+  // a garantia pro banco.
+  ownerId   Int               @unique
+  owner     User              @relation(fields: [ownerId], references: [id])
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  espacos    Espaco[]
+  pagamentos Pagamento[]
+}
+
+// Registro manual de pagamento (sem gateway ainda — PLANO_SAAS.md, Etapa 8).
+// Só histórico/bookkeeping: quem tem acesso a quê é decidido por
+// Organization.status, não por existir (ou não) um Pagamento.
+model Pagamento {
+  id             Int          @id @default(autoincrement())
+  organizationId Int
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  valor          Float
+  dataPagamento  DateTime
+  referenteA     String
+  observacoes    String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
 }
 
 model RefreshToken {
@@ -98,12 +145,18 @@ model Espaco {
   comodidades              Json     @default("[]")
   informacoes              Json     @default("[]")
   disponivel               Boolean  @default(true)
+  organizationId           Int
+  organization             Organization @relation(fields: [organizationId], references: [id])
+  dominioPersonalizado     String?  @unique
+  dominioVerificado        Boolean  @default(false)
+  dominioToken             String?
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
 
   reservas Reserva[]
 
   @@index([tipo])
+  @@index([organizationId])
 }
 
 enum StatusReserva {

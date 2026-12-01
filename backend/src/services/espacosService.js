@@ -1,7 +1,15 @@
+import crypto from "node:crypto";
 import { prisma } from "../lib/prisma.js";
 import { AppError } from "../middlewares/AppError.js";
+import { nomeRegistroVerificacao, resolverTxt, tokenConfere } from "../lib/dominioDns.js";
 
 const REGEX_DIACRITICOS = /[̀-ͯ]/g;
+const REGEX_DOMINIO = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/;
+
+// Palavras usadas como segmento literal nas rotas de /api/espacos — um
+// espaço com slug igual a uma dessas nunca seria alcançável pela rota
+// pública /:slug, porque o Express casa a rota literal primeiro.
+const SLUGS_RESERVADOS = new Set(["minhas", "por-dominio"]);
 
 export function gerarSlugBase(nome) {
   return nome
@@ -13,12 +21,17 @@ export function gerarSlugBase(nome) {
     .replace(/(^-|-$)/g, "");
 }
 
-async function gerarSlugUnico(nome) {
+async function slugEmUso(slug) {
+  if (SLUGS_RESERVADOS.has(slug)) return true;
+  return Boolean(await prisma.espaco.findUnique({ where: { slug } }));
+}
+
+export async function gerarSlugUnico(nome) {
   const slugBase = gerarSlugBase(nome);
   let slug = slugBase;
   let sufixo = 2;
 
-  while (await prisma.espaco.findUnique({ where: { slug } })) {
+  while (await slugEmUso(slug)) {
     slug = `${slugBase}-${sufixo}`;
     sufixo += 1;
   }
@@ -46,24 +59,74 @@ function paraApi(espaco) {
     comodidades: espaco.comodidades,
     informacoes: espaco.informacoes,
     disponivel: espaco.disponivel,
+    // Identifica o negócio por trás do espaço mesmo na página pública (sem
+    // login) — importante quando a plataforma passa a ter várias
+    // organizações não relacionadas entre si (ver PLANO_SAAS.md, Etapa 4).
+    organizacao: espaco.organization ? { nome: espaco.organization.nome } : null,
+    dominioPersonalizado: espaco.dominioPersonalizado,
+    dominioVerificado: espaco.dominioVerificado,
   };
 }
 
+// Uma organização recém-criada via onboarding self-service (Etapa 5) nasce
+// com status "pendente" — o proprietário já pode configurar tudo no painel,
+// mas o espaço só aparece ao público depois que a organização é aprovada.
+export function espacoVisivelPublicamente(espaco) {
+  return espaco.organization?.status === "ativa";
+}
+
 export async function listarEspacos() {
-  const espacos = await prisma.espaco.findMany({ orderBy: { id: "asc" } });
+  const espacos = await prisma.espaco.findMany({
+    where: { organization: { status: "ativa" } },
+    orderBy: { id: "asc" },
+    include: { organization: true },
+  });
   return espacos.map(paraApi);
 }
 
+// Usada pelo painel de gestão — só os espaços da própria organização, nunca
+// de todas as organizações do sistema (ver listarEspacos, que é pública).
+export async function listarEspacosDaOrganizacao(organizacaoId) {
+  const espacos = await prisma.espaco.findMany({
+    where: { organizationId: organizacaoId },
+    orderBy: { id: "asc" },
+    include: { organization: true },
+  });
+  return espacos.map(paraApi);
+}
+
+// Usada pelo painel ao editar um espaço — ao contrário de buscarEspacoPorSlug
+// (pública), funciona mesmo enquanto a organização está "pendente" (Etapa 5),
+// e inclui o token de verificação de domínio pendente, quando houver, pra
+// o proprietário poder ver as instruções de novo sem precisar gerar outro.
+export async function buscarEspacoDaOrganizacaoPorSlug(slug, organizacaoId) {
+  const espaco = await buscarEspacoEntidadePorSlug(slug);
+  exigirMesmaOrganizacao(espaco, organizacaoId);
+
+  const resultado = paraApi(espaco);
+  if (espaco.dominioPersonalizado && !espaco.dominioVerificado) {
+    resultado.dominioTokenVerificacao = espaco.dominioToken;
+    resultado.dominioNomeRegistroTxt = nomeRegistroVerificacao(espaco.dominioPersonalizado);
+  }
+  return resultado;
+}
+
 export async function buscarEspacoPorSlug(slug) {
-  const espaco = await prisma.espaco.findUnique({ where: { slug } });
-  if (!espaco) {
+  const espaco = await prisma.espaco.findUnique({
+    where: { slug },
+    include: { organization: true },
+  });
+  if (!espaco || !espacoVisivelPublicamente(espaco)) {
     throw new AppError("Espaço não encontrado.", 404);
   }
   return paraApi(espaco);
 }
 
 export async function buscarEspacoEntidadePorSlug(slug) {
-  const espaco = await prisma.espaco.findUnique({ where: { slug } });
+  const espaco = await prisma.espaco.findUnique({
+    where: { slug },
+    include: { organization: true },
+  });
   if (!espaco) {
     throw new AppError("Espaço não encontrado.", 404);
   }
@@ -111,6 +174,12 @@ export function normalizarInformacoes(informacoes) {
   return informacoes.filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim());
 }
 
+function exigirMesmaOrganizacao(espaco, organizacaoId) {
+  if (espaco.organizationId !== organizacaoId) {
+    throw new AppError("Você não tem permissão para gerenciar este espaço.", 403);
+  }
+}
+
 // Aceita tanto o formato antigo (string = URL de imagem) quanto o novo
 // ({url, tipo}), para não quebrar espaços que já tinham galeria cadastrada
 // antes do suporte a vídeo.
@@ -129,7 +198,7 @@ export function normalizarGaleria(galeria) {
     .filter(Boolean);
 }
 
-export async function criarEspaco(dados) {
+export async function criarEspaco(dados, organizacaoId) {
   validarDadosEspaco(dados);
   const slug = await gerarSlugUnico(dados.nome);
 
@@ -148,15 +217,17 @@ export async function criarEspaco(dados) {
       comodidades: normalizarComodidades(dados.comodidades),
       informacoes: normalizarInformacoes(dados.informacoes),
       disponivel: dados.disponivel ?? true,
+      organizationId: organizacaoId,
     },
   });
 
   return paraApi(espaco);
 }
 
-export async function atualizarEspaco(slug, dados) {
+export async function atualizarEspaco(slug, dados, organizacaoId) {
   validarDadosEspaco(dados);
-  await buscarEspacoEntidadePorSlug(slug);
+  const espacoExistente = await buscarEspacoEntidadePorSlug(slug);
+  exigirMesmaOrganizacao(espacoExistente, organizacaoId);
 
   const espaco = await prisma.espaco.update({
     where: { slug },
@@ -179,8 +250,9 @@ export async function atualizarEspaco(slug, dados) {
   return paraApi(espaco);
 }
 
-export async function excluirEspaco(slug) {
+export async function excluirEspaco(slug, organizacaoId) {
   const espaco = await buscarEspacoEntidadePorSlug(slug);
+  exigirMesmaOrganizacao(espaco, organizacaoId);
 
   const totalReservas = await prisma.reserva.count({ where: { espacoId: espaco.id } });
   if (totalReservas > 0) {
@@ -191,6 +263,105 @@ export async function excluirEspaco(slug) {
   }
 
   await prisma.espaco.delete({ where: { id: espaco.id } });
+}
+
+export function normalizarDominio(dominio) {
+  return String(dominio ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "");
+}
+
+export function dominioValido(dominio) {
+  return REGEX_DOMINIO.test(dominio);
+}
+
+// Define (ou troca) o domínio personalizado de um espaço — sempre nasce não
+// verificado, com um token novo. O proprietário precisa criar um registro
+// DNS TXT com esse token antes de chamar verificarDominioPersonalizado.
+// (PLANO_SAAS.md, Etapa 6 — não confunde propriedade de domínio com
+// propriedade de espaço: o token prova que quem está configurando controla
+// o DNS do domínio, não só a conta do MinhaData.)
+export async function definirDominioPersonalizado(slug, organizacaoId, dominioBruto) {
+  const espaco = await buscarEspacoEntidadePorSlug(slug);
+  exigirMesmaOrganizacao(espaco, organizacaoId);
+
+  const dominio = normalizarDominio(dominioBruto);
+  if (!dominioValido(dominio)) {
+    throw new AppError("Informe um domínio válido (ex.: meusite.com.br).");
+  }
+
+  const token = crypto.randomBytes(16).toString("hex");
+
+  try {
+    const espacoAtualizado = await prisma.espaco.update({
+      where: { id: espaco.id },
+      data: { dominioPersonalizado: dominio, dominioVerificado: false, dominioToken: token },
+    });
+    return {
+      dominio: espacoAtualizado.dominioPersonalizado,
+      dominioVerificado: espacoAtualizado.dominioVerificado,
+      tokenVerificacao: token,
+      nomeRegistroTxt: nomeRegistroVerificacao(dominio),
+    };
+  } catch (erro) {
+    if (erro.code === "P2002") {
+      throw new AppError("Esse domínio já está em uso por outro espaço.", 409);
+    }
+    throw erro;
+  }
+}
+
+export async function removerDominioPersonalizado(slug, organizacaoId) {
+  const espaco = await buscarEspacoEntidadePorSlug(slug);
+  exigirMesmaOrganizacao(espaco, organizacaoId);
+
+  await prisma.espaco.update({
+    where: { id: espaco.id },
+    data: { dominioPersonalizado: null, dominioVerificado: false, dominioToken: null },
+  });
+}
+
+export async function verificarDominioPersonalizado(slug, organizacaoId) {
+  const espaco = await buscarEspacoEntidadePorSlug(slug);
+  exigirMesmaOrganizacao(espaco, organizacaoId);
+
+  if (!espaco.dominioPersonalizado || !espaco.dominioToken) {
+    throw new AppError("Este espaço não tem um domínio pendente de verificação.");
+  }
+
+  const registros = await resolverTxt(nomeRegistroVerificacao(espaco.dominioPersonalizado));
+  if (!tokenConfere(espaco.dominioToken, registros)) {
+    throw new AppError(
+      "Ainda não encontramos o registro TXT de verificação. A propagação do DNS pode levar algumas horas — tente novamente mais tarde.",
+      409
+    );
+  }
+
+  const espacoAtualizado = await prisma.espaco.update({
+    where: { id: espaco.id },
+    data: { dominioVerificado: true },
+  });
+
+  return { dominio: espacoAtualizado.dominioPersonalizado, dominioVerificado: true };
+}
+
+// Resolução pública por hostname (bootstrap do frontend lendo
+// window.location.hostname) — só resolve domínios verificados de
+// organizações já aprovadas, nunca um domínio "reivindicado" mas não
+// comprovado.
+export async function buscarEspacoPorDominio(dominio) {
+  const espaco = await prisma.espaco.findUnique({
+    where: { dominioPersonalizado: normalizarDominio(dominio) },
+    include: { organization: true },
+  });
+
+  if (!espaco || !espaco.dominioVerificado || !espacoVisivelPublicamente(espaco)) {
+    throw new AppError("Domínio não encontrado.", 404);
+  }
+
+  return paraApi(espaco);
 }
 
 const HORARIOS_SLOT_PADRAO = ["08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00"];
@@ -210,6 +381,9 @@ function horariosSeSobrepoe(inicioA, fimA, inicioB, fimB) {
 // (ou horários, para espaços cobrados por hora) já reservados.
 export async function obterDisponibilidade(slug) {
   const espaco = await buscarEspacoEntidadePorSlug(slug);
+  if (!espacoVisivelPublicamente(espaco)) {
+    throw new AppError("Espaço não encontrado.", 404);
+  }
 
   const reservas = await prisma.reserva.findMany({
     where: { espacoId: espaco.id, status: { in: ["pendente", "confirmada"] } },
