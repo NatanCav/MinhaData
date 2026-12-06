@@ -36,7 +36,7 @@ function ehDominioPrincipal(hostname) {
   return (
     hostname === "localhost" ||
     hostname === "127.0.0.1" ||
-    hostname.endsWith(".vercel.app")
+    hostname.endsWith(".workers.dev")
   );
 }
 
