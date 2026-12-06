@@ -39,7 +39,7 @@
 - Promoção a `PROPRIETARIO` é 100% manual, via SQL direto no banco — decisão de design documentada no código, consciente, pro estágio single-owner.
 
 ### Hospedagem e custo atual
-- Vercel (frontend, Hobby/free), Render (backend, free), Neon (banco, free), Cloudinary (free), Resend (free, sandbox). Custo atual: **R$ 0**.
+- Cloudflare Workers (frontend, static assets, Free — permite uso comercial), Render (backend, free), Neon (banco, free), Cloudinary (free), Resend (free, sandbox). Custo atual: **R$ 0**.
 
 ---
 
@@ -71,7 +71,7 @@ Reserva: sem mudança de schema — o dono vem transitivamente via espaco.organi
 **Autorização:** um middleware que carrega `req.organizacaoId` a partir do `User` autenticado; toda query administrativa passa a filtrar por esse id — mesmo padrão que `usuarioId` já usa hoje em `listarReservasDoUsuario`.
 
 **Identificação por domínio personalizado (visão geral técnica, detalhada na Etapa 6):**
-- Vercel permite anexar múltiplos domínios personalizados ao mesmo projeto, com SSL automático — todos continuam servindo o **mesmo** bundle React e o **mesmo** `vercel.json` (proxy `/api/*` → Render), então tecnicamente não precisa de infraestrutura nova por cliente.
+- Cloudflare Workers permite anexar múltiplos domínios personalizados ao mesmo projeto, com SSL automático — todos continuam servindo o **mesmo** bundle React e o **mesmo** Worker (`frontend/worker/index.js`, proxy `/api/*` → Render), então tecnicamente não precisa de infraestrutura nova por cliente.
 - O que muda é só a lógica de **qual espaço mostrar**: no carregamento do app, ler `window.location.hostname` e, se não for o domínio principal do MinhaData, chamar um endpoint novo (`GET /api/espacos/por-dominio/:dominio`) que resolve o domínio para o espaço correspondente — em vez de depender do slug na URL.
 - Verificação de propriedade do domínio: pedir ao proprietário um registro DNS TXT com um token único antes de ativar (`dominioVerificado = true`) — evita alguém reivindicar um domínio que não é seu.
 
@@ -121,14 +121,15 @@ R$ 500 de implantação + R$ 59,90/mês não exige nenhuma integração de pagam
 
 | Serviço | Limite do free tier | Vira problema quando |
 |---|---|---|
-| **Vercel Hobby** | Uso **não comercial** pelos termos de serviço | No primeiro cliente pagante — upgrade pra Pro (US$20/mês) é necessário para operar comercialmente de forma correta, não é opcional |
+| ~~Vercel Hobby~~ | ~~Uso não comercial pelos termos de serviço~~ | **Resolvido em 2026-12-06** — frontend migrado da Vercel pro Cloudflare Workers (plano Free, permite uso comercial). Ver `DEPLOY.md`. |
+| **Cloudflare Workers Free** | 100.000 requisições/dia (Worker + cota da conta) | Tráfego alto o suficiente pra estourar essa cota diária — não é bloqueio comercial, só de volume |
 | **Render free** | "Dorme" após 15 min de inatividade (~1 min de cold start) | Vários proprietários ativos ao mesmo tempo tornam o cold start mais perceptível e frequentemente notado |
 | **Neon free** | 1 GB de armazenamento, compute pausa após 5 min | Dado atual é pequeno; cada organização nova consome pouco, mas branches de desenvolvimento/backup somam ao mesmo limite |
 | **Cloudinary free** | Cota de armazenamento/transformação de imagem | Cresce proporcional ao número de espaços com fotos — monitorar ao passar de poucas dezenas de espaços |
 | **Resend free (sandbox)** | Só entrega pro seu próprio e-mail | **Bloqueador real a partir do segundo proprietário** — precisa verificar domínio próprio antes de vender para alguém fora da família |
 | **Domínios personalizados** | Pago pelo proprietário, fora do seu custo | — |
 
-**Conclusão honesta:** os planos gratuitos **não sustentam uma operação comercial real** a partir do primeiro cliente pagante externo — pelo menos Vercel Pro e Resend com domínio verificado precisam ser resolvidos antes de cobrar de alguém que não seja você mesmo. Render e Neon aguentam bem mais tempo em free tier antes de precisar de upgrade.
+**Conclusão honesta (atualizada em 2026-12-06):** o bloqueio da Vercel foi resolvido migrando o frontend pro Cloudflare Workers — não é mais um impeditivo pra cobrar do primeiro cliente externo. Ainda falta resolver o Resend com domínio verificado (hoje só entrega pro e-mail da própria conta) antes de cobrar de alguém que não seja você mesmo. Render e Neon aguentam bem mais tempo em free tier antes de precisar de upgrade.
 
 ---
 
@@ -223,18 +224,18 @@ Status: `[x]` concluída · `[ ]` pendente
 ---
 
 ### Etapa 6 — Domínios personalizados
-**Status:** [x] Concluída (código) em 2026-12-01 — configuração real na Vercel fica pendente até o primeiro cliente de verdade.
+**Status:** [x] Concluída (código) em 2026-12-01 — configuração real de domínio (hoje no Cloudflare Workers, antes seria na Vercel) fica pendente até o primeiro cliente de verdade.
 - **Objetivo:** permitir que cada espaço use um domínio próprio, além do endereço padrão do MinhaData.
 - **Problema que resolve:** proprietário divulgando `imperiollazer.com.br` em vez de `minhadata.com.br/imperio-lazer`.
 - **Funcionalidades envolvidas:** resolução de espaço por domínio, verificação de propriedade.
-- **Arquivos/módulos afetados:** schema (`Espaco.dominioPersonalizado`, `dominioVerificado`), novo endpoint `GET /api/espacos/por-dominio/:dominio`, lógica de bootstrap do frontend (ler `window.location.hostname`), configuração de domínios na Vercel.
+- **Arquivos/módulos afetados:** schema (`Espaco.dominioPersonalizado`, `dominioVerificado`), novo endpoint `GET /api/espacos/por-dominio/:dominio`, lógica de bootstrap do frontend (ler `window.location.hostname`), configuração de domínios no Cloudflare Workers.
 - **Alterações no banco:** `ALTER TABLE "Espaco" ADD COLUMN "dominioPersonalizado"` (único, opcional), `"dominioVerificado"` (boolean).
 - **Dependências:** Etapas 1, 2 e 4.
-- **Riscos técnicos:** médio-alto — verificação de propriedade de domínio mal feita é uma brecha de segurança real; também depende de configuração manual na Vercel por cliente (adicionar o domínio no painel), não é 100% automatizável no free tier.
+- **Riscos técnicos:** médio-alto — verificação de propriedade de domínio mal feita é uma brecha de segurança real; também depende de configuração manual no Cloudflare Workers por cliente (adicionar o domínio no painel), não é 100% automatizável no free tier.
 - **Testes necessários:** verificação de domínio de teste (registro TXT), confirmação de que um domínio não verificado nunca resolve pra nenhum espaço.
 - **Critério de conclusão:** um domínio de teste, após verificado, carrega corretamente a página do espaço correspondente e nenhum outro.
 - **Commit sugerido:** `feat: adiciona suporte a dominio personalizado por espaco`
-- **Resultado:** implementado `Espaco.dominioPersonalizado`/`dominioVerificado`/`dominioToken`, verificação por registro DNS TXT (`_minhadata-verificacao.<dominio>`) com token único por domínio, `GET /api/espacos/por-dominio/:dominio` (público, só resolve domínio verificado de organização ativa) e gestão completa no painel (definir/verificar/remover, com instruções e token reexibidos enquanto pendente). Bootstrap no `App.jsx` lê `window.location.hostname` e renderiza só a página do espaço quando não é um domínio principal do MinhaData. Validado com DNS real (falha determinística contra `example.com`, que nunca terá o registro) e com HTTP real de ponta a ponta (definir → ver token → falhar verificação → remover; resolução pública com domínio verificado manualmente). O teste do bootstrap do frontend num navegador real (via entrada no hosts file) não foi feito nesta sessão — o harness bloqueia edição de arquivos de sistema; a lógica é simples e passou lint/build. Como efeito colateral, corrigi um bug real da Etapa 4/5: o formulário de edição de espaço usava o endpoint público (que dá 404 pra organização "pendente"), impedindo o proprietário de editar seu próprio espaço enquanto aguardava aprovação — criado `GET /api/espacos/minhas/:slug` (autenticado, nunca verifica status da organização) pra corrigir isso. Configuração real de domínio na Vercel (anexar o domínio ao projeto) é manual, por cliente, e só acontece quando houver um cliente de verdade com domínio próprio — não é algo pra fazer agora. 73/73 testes passando.
+- **Resultado:** implementado `Espaco.dominioPersonalizado`/`dominioVerificado`/`dominioToken`, verificação por registro DNS TXT (`_minhadata-verificacao.<dominio>`) com token único por domínio, `GET /api/espacos/por-dominio/:dominio` (público, só resolve domínio verificado de organização ativa) e gestão completa no painel (definir/verificar/remover, com instruções e token reexibidos enquanto pendente). Bootstrap no `App.jsx` lê `window.location.hostname` e renderiza só a página do espaço quando não é um domínio principal do MinhaData. Validado com DNS real (falha determinística contra `example.com`, que nunca terá o registro) e com HTTP real de ponta a ponta (definir → ver token → falhar verificação → remover; resolução pública com domínio verificado manualmente). O teste do bootstrap do frontend num navegador real (via entrada no hosts file) não foi feito nesta sessão — o harness bloqueia edição de arquivos de sistema; a lógica é simples e passou lint/build. Como efeito colateral, corrigi um bug real da Etapa 4/5: o formulário de edição de espaço usava o endpoint público (que dá 404 pra organização "pendente"), impedindo o proprietário de editar seu próprio espaço enquanto aguardava aprovação — criado `GET /api/espacos/minhas/:slug` (autenticado, nunca verifica status da organização) pra corrigir isso. Configuração real de domínio no Cloudflare Workers (anexar o domínio ao projeto) é manual, por cliente, e só acontece quando houver um cliente de verdade com domínio próprio — não é algo pra fazer agora. 73/73 testes passando.
   - **Atualização (revisão de código, 2026-12-04):** o bootstrap do frontend tinha dois bugs reais que lint/build não pegam (são erros de lógica em tempo de execução, não de sintaxe/tipo): (1) renderizava `<DetalheEspaco>` fora de `AuthProvider`/`ReservaProvider`, o que quebrava a página inteira pra qualquer visitante real de um domínio personalizado, assim que `CardReserva` chamasse `useReserva()`; e (2) ao navegar para `/reserva` pra concluir a reserva, não existia nenhuma `<Routes>` sendo renderizada nesse caminho, então a navegação não ia a lugar nenhum. `App.jsx` foi reestruturado pra sempre manter os providers e sempre ter `/reserva` disponível, trocando só a lista de rotas entre "site completo" e "só o espaço do domínio". Também corrigido: slugs reservados (`minhas`, `por-dominio`) agora nunca são gerados para um espaço, evitando que colidissem com as rotas literais `/api/espacos/minhas` e `/api/espacos/por-dominio/:dominio` e tornassem a página pública daquele espaço inacessível. 90/90 testes passando.
 
 ---
@@ -282,20 +283,20 @@ Status: `[x]` concluída · `[ ]` pendente
 **Status:** [x] Parcialmente concluída em 2026-12-04 — falta só a parte que não é técnica.
 - **Objetivo:** revisão final antes de vender para o primeiro cliente fora da família.
 - **Funcionalidades envolvidas:** tudo.
-- **Riscos técnicos/comerciais:** resolver Vercel Pro (uso comercial) e Resend com domínio verificado — ambos **bloqueadores reais**, não detalhes.
-- **Critério de conclusão:** checklist de segurança revisado, planos pagos de Vercel/Resend resolvidos, testes de isolamento rodando no CI (se houver) ou pelo menos documentados como rotina antes de cada deploy.
+- **Riscos técnicos/comerciais:** resolver Resend com domínio verificado — **bloqueador real**, não detalhe. (O bloqueio da Vercel foi resolvido em 2026-12-06 com a migração pro Cloudflare Workers — ver `DEPLOY.md`.)
+- **Critério de conclusão:** checklist de segurança revisado, Resend resolvido, testes de isolamento rodando no CI (se houver) ou pelo menos documentados como rotina antes de cada deploy.
 - **Commit sugerido:** `chore: checklist final de seguranca antes do lancamento comercial`
 - **Resultado:**
   - **Revisão de segurança** (agente dedicado, focado nas mudanças desta branch): nenhuma vulnerabilidade com confiança ≥6/10 — sem SQL injection (zero SQL bruto no backend), sem rota administrativa desprotegida, sem IDOR entre organizações, sem SSRF na verificação de domínio, sem mass assignment (`organizationId`/`isAdminPlataforma`/`status` nunca vêm do corpo da requisição). Único achado (abaixo da régua de "finding", mas corrigido por ser barato): condição de corrida em `criarOrganizacao` — duas chamadas concorrentes de `POST /api/organizacoes` da mesma conta nova poderiam, em teoria, criar 2 organizações para ela (nunca vazamento entre organizações diferentes). Corrigido com `Organization.ownerId @unique` no banco — fecha a corrida na própria constraint, não só na checagem da aplicação.
   - **CI**: criado `.github/workflows/backend-tests.yml` — roda lint + os 89 testes do backend (reais, contra `dev-multi-tenant`) em todo push/PR, com `concurrency` fixo pra runs não colidirem no banco compartilhado. Depende de dois secrets do repositório (`DATABASE_URL`, `DIRECT_URL` da branch `dev-multi-tenant`) que só o usuário pode cadastrar.
-  - **Bloqueadores comerciais reais (não resolvíveis por código, decisão/ação do usuário):** plano Vercel Pro (Hobby é só para uso não-comercial) e domínio verificado no Resend (hoje só entrega para o e-mail da própria conta) — ambos pendentes até haver um cliente de fora da família.
+  - **Bloqueadores comerciais reais (não resolvíveis por código, decisão/ação do usuário):** domínio verificado no Resend (hoje só entrega para o e-mail da própria conta) — pendente até haver um cliente de fora da família. (O bloqueio da Vercel Hobby foi resolvido em 2026-12-06: frontend migrado pro Cloudflare Workers, plano Free que permite uso comercial.)
 
 ---
 
 ## 9. Priorização resumida
 
 - **Essencial para o primeiro cliente externo:** Etapas 1, 2, 4, 5.
-- **Importante antes de cobrar de verdade:** Etapas 7, 8, e resolver Vercel Pro + Resend (seção 7).
+- **Importante antes de cobrar de verdade:** Etapas 7, 8, e resolver Resend (seção 7) — a pendência da Vercel já foi resolvida.
 - **Pode esperar:** Etapa 6 (domínio personalizado — valioso, mas o path `/slug` já funciona como endereço público enquanto isso), Etapa 9 em boa parte, Etapa 10 como checklist final.
 
 ## 10. Recomendação de por onde começar
