@@ -80,6 +80,10 @@ export function horariosSeSobrepoe(inicioA, fimA, inicioB, fimB) {
   return inicioA < fimB && fimA > inicioB;
 }
 
+// Só reserva confirmada conta como conflito — pendente é apenas uma
+// solicitação, então mais de um cliente pode pedir a mesma data/horário até
+// o proprietário aprovar uma delas (ver atualizarStatusReserva, que
+// revalida conflito de confirmada x confirmada antes de aprovar).
 async function encontrarDatasComConflito({ espacoId, datas, horarioInicio, horarioFim }) {
   const conflitos = [];
 
@@ -88,7 +92,7 @@ async function encontrarDatasComConflito({ espacoId, datas, horarioInicio, horar
       where: {
         espacoId,
         data,
-        status: { in: ["pendente", "confirmada"] },
+        status: "confirmada",
       },
     });
 
@@ -440,6 +444,36 @@ export async function atualizarStatusReserva(usuarioId, id, novoStatus) {
       "Esta alteração de status não é permitida para o estado atual da reserva.",
       409
     );
+  }
+
+  // Pendente não bloqueia mais a agenda (ver encontrarDatasComConflito), então
+  // pode haver duas reservas pendentes sobrepostas para o mesmo horário — ao
+  // aprovar uma, revalida contra outras já confirmadas pra não dar overbooking.
+  if (novoStatus === "confirmada") {
+    const outrasConfirmadas = await prisma.reserva.findMany({
+      where: {
+        espacoId: reserva.espacoId,
+        data: reserva.data,
+        status: "confirmada",
+        id: { not: idNumerico },
+      },
+    });
+
+    const haConflito = outrasConfirmadas.some((outra) =>
+      horariosSeSobrepoe(
+        reserva.horarioInicio,
+        reserva.horarioFim,
+        outra.horarioInicio,
+        outra.horarioFim
+      )
+    );
+
+    if (haConflito) {
+      throw new AppError(
+        "Já existe outra reserva confirmada para esse espaço nesse mesmo horário.",
+        409
+      );
+    }
   }
 
   const reservaAtualizada = await prisma.reserva.update({

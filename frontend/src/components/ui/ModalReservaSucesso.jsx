@@ -111,6 +111,9 @@ export default function ModalReservaSucesso({
 
         {temWhatsapp && (
           <div className="mt-6 flex flex-col gap-2">
+            <p className="rounded-lg bg-emerald-100 px-3 py-2 text-center text-xs font-medium text-emerald-700">
+              Para a aprovação da reserva, entre em contato pelo WhatsApp e combine o pagamento.
+            </p>
             {linksWhatsapp.length > 1 && (
               <p className="text-center text-xs font-medium text-gray-500">
                 Enviar confirmação pelo WhatsApp para:
