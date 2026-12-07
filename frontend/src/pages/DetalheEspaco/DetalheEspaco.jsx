@@ -5,9 +5,11 @@ import CardReserva from "../../components/ui/CardReserva";
 import Container from "../../components/ui/Container";
 import SectionTitle from "../../components/ui/SectionTitle";
 import Card from "../../components/ui/Card";
+import Badge from "../../components/ui/Badge";
 import Skeleton from "../../components/ui/Skeleton";
 import EmptyState from "../../components/ui/EmptyState";
-import { IconeCheck, IconeEstrela } from "../../components/ui/Icones";
+import GaleriaLightbox from "../../components/ui/GaleriaLightbox";
+import { IconeCheck, IconeEstrela, IconeGaleria } from "../../components/ui/Icones";
 
 function FadeIn({ children, className = "" }) {
   const [visivel, setVisivel] = useState(false);
@@ -88,6 +90,7 @@ export default function DetalheEspaco({ espacoPreCarregado }) {
   const [carregando, setCarregando] = useState(!espacoPreCarregado);
   const [erro, setErro] = useState(null);
   const [imagemAtiva, setImagemAtiva] = useState(0);
+  const [lightboxAberto, setLightboxAberto] = useState(false);
 
   useEffect(() => {
     if (espacoPreCarregado) return;
@@ -132,19 +135,32 @@ export default function DetalheEspaco({ espacoPreCarregado }) {
 
                 return (
                   <div className="flex flex-col gap-2">
-                    {itemAtivo?.tipo === "video" ? (
-                      <video
-                        src={itemAtivo.url}
-                        controls
-                        className="h-64 w-full rounded-2xl object-cover shadow-md md:h-96"
-                      />
-                    ) : (
-                      <img
-                        src={itemAtivo?.url}
-                        alt={espaco.nome}
-                        className="h-64 w-full rounded-2xl object-cover shadow-md md:h-96"
-                      />
-                    )}
+                    <div className="group relative">
+                      {itemAtivo?.tipo === "video" ? (
+                        <video
+                          src={itemAtivo.url}
+                          controls
+                          className="h-64 w-full rounded-2xl object-cover shadow-md md:h-96"
+                        />
+                      ) : (
+                        <img
+                          src={itemAtivo?.url}
+                          alt={espaco.nome}
+                          className="h-64 w-full rounded-2xl object-cover shadow-md md:h-96"
+                        />
+                      )}
+
+                      {galeria.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setLightboxAberto(true)}
+                          className="absolute bottom-3 right-3 inline-flex items-center gap-2 rounded-lg bg-white/90 px-3 py-1.5 text-xs font-semibold text-gray-800 shadow-md backdrop-blur transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+                        >
+                          <IconeGaleria className="h-4 w-4" />
+                          Ver todas as fotos ({galeria.length})
+                        </button>
+                      )}
+                    </div>
 
                     {galeria.length > 1 && (
                       <div className="grid grid-cols-4 gap-2">
@@ -156,13 +172,19 @@ export default function DetalheEspaco({ espacoPreCarregado }) {
                             <button
                               key={item.url}
                               type="button"
-                              onClick={() => setImagemAtiva(indice)}
-                              aria-label={`Ver ${item.tipo === "video" ? "vídeo" : "foto"} ${
-                                indice + 1
-                              } de ${espaco.nome}`}
-                              aria-pressed={imagemAtiva === indice}
+                              onClick={() =>
+                                ehUltimaComMais ? setLightboxAberto(true) : setImagemAtiva(indice)
+                              }
+                              aria-label={
+                                ehUltimaComMais
+                                  ? `Ver todas as ${galeria.length} fotos de ${espaco.nome}`
+                                  : `Ver ${item.tipo === "video" ? "vídeo" : "foto"} ${
+                                      indice + 1
+                                    } de ${espaco.nome}`
+                              }
+                              aria-pressed={!ehUltimaComMais && imagemAtiva === indice}
                               className={`relative h-16 overflow-hidden rounded-lg border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 md:h-20 ${
-                                imagemAtiva === indice
+                                !ehUltimaComMais && imagemAtiva === indice
                                   ? "border-emerald-600"
                                   : "border-transparent"
                               }`}
@@ -191,15 +213,24 @@ export default function DetalheEspaco({ espacoPreCarregado }) {
                         })}
                       </div>
                     )}
+
+                    {lightboxAberto && (
+                      <GaleriaLightbox
+                        itens={galeria}
+                        indiceInicial={imagemAtiva}
+                        nomeEspaco={espaco.nome}
+                        onFechar={() => setLightboxAberto(false)}
+                      />
+                    )}
                   </div>
                 );
               })()}
 
-              <div className="flex flex-col gap-2">
-                <span className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              <div className="flex flex-col gap-3">
+                <Badge tom="gray" className="w-fit uppercase tracking-wide">
                   {espaco.tipo}
-                </span>
-                <h1 className="text-2xl font-bold text-gray-900">{espaco.nome}</h1>
+                </Badge>
+                <h1 className="text-2xl font-bold text-gray-900 md:text-3xl">{espaco.nome}</h1>
                 <p className="text-sm text-gray-500">{espaco.localizacao}</p>
                 {espaco.organizacao?.nome && (
                   <p className="text-xs text-gray-400">
@@ -217,29 +248,29 @@ export default function DetalheEspaco({ espacoPreCarregado }) {
                   </span>
                 </div>
 
-                <p className="text-sm text-gray-500 md:text-base">
+                <p className="text-sm leading-relaxed text-gray-500 md:text-base">
                   {espaco.descricao}
                 </p>
               </div>
 
-              <div className="flex flex-col gap-3 border-t border-gray-100 pt-6">
+              <Card className="flex flex-col gap-3" padding="p-6">
                 <SectionTitle>Comodidades</SectionTitle>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {espaco.comodidades.map((comodidade) => (
                     <div
                       key={comodidade.id}
                       className="flex items-center gap-2 text-sm text-gray-600"
                     >
-                      <IconeCheck className="h-4 w-4 text-emerald-600" />
+                      <IconeCheck className="h-4 w-4 shrink-0 text-emerald-600" />
                       {comodidade.label}
                     </div>
                   ))}
                 </div>
-              </div>
+              </Card>
 
-              <div className="flex flex-col gap-3 border-t border-gray-100 pt-6">
+              <Card className="flex flex-col gap-3" padding="p-6">
                 <SectionTitle>Informações importantes</SectionTitle>
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col gap-3">
                   {espaco.informacoes.map((informacao) => (
                     <li
                       key={informacao}
@@ -250,7 +281,7 @@ export default function DetalheEspaco({ espacoPreCarregado }) {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Card>
             </article>
 
             <aside className="w-full lg:w-80">
