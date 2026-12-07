@@ -127,7 +127,8 @@ export default function ConfirmarReserva() {
           `Olá! Acabei de reservar o espaço *${espaco.nome}* ` +
           `para ${datas.length > 1 ? "as datas" : "o dia"} ${datasFormatadas}, ` +
           `${reservasCriadas[0].horarioInicio} às ${reservasCriadas[0].horarioFim}. ` +
-          `Meu nome: ${nome}.`;
+          `Meu nome: ${nome}. ` +
+          `Gostaria de combinar o pagamento para a aprovação da reserva.`;
         setLinksWhatsapp(
           contatosWhatsapp.map((contato) => ({
             nome: contato.nome,

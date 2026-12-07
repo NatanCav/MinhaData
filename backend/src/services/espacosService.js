@@ -385,8 +385,11 @@ export async function obterDisponibilidade(slug) {
     throw new AppError("Espaço não encontrado.", 404);
   }
 
+  // Só reserva confirmada bloqueia a agenda pública — uma reserva pendente
+  // ainda não tem o espaço garantido, então outros clientes podem solicitar
+  // a mesma data/horário até o proprietário aprovar uma delas.
   const reservas = await prisma.reserva.findMany({
-    where: { espacoId: espaco.id, status: { in: ["pendente", "confirmada"] } },
+    where: { espacoId: espaco.id, status: "confirmada" },
     select: { data: true, horarioInicio: true, horarioFim: true },
   });
 
