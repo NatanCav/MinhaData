@@ -41,3 +41,9 @@ services:
         sync: false
       - key: WHATSAPP_TEMPLATE_NAME
         value: status_reserva
+      - key: WHATSAPP_TEMPLATE_LEMBRETE
+        value: lembrete_reserva
+      - key: TASKS_SECRET
+        sync: false
+      - key: TZ
+        value: America/Recife

@@ -1,0 +1,18 @@
+name: Lembrete de reserva (24h antes)
+
+on:
+  schedule:
+    # A cada 30 min — a janela de 24h é recalculada em cada chamada, então
+    # o atraso típico do agendador do GitHub Actions (poucos minutos) não
+    # chega a importar.
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  disparar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chamar rota de lembretes do backend
+        run: |
+          curl --fail-with-body -X POST "${{ secrets.TASKS_URL }}/api/tarefas/lembretes-reserva" \
+            -H "x-tarefas-secret: ${{ secrets.TASKS_SECRET }}"

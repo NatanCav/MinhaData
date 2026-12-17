@@ -4,7 +4,7 @@ import { cpfValido, normalizarCpf } from "../lib/cpf.js";
 import { buscarEspacoEntidadePorSlug, espacoVisivelPublicamente } from "./espacosService.js";
 import { buscarOrganizacaoDoProprietario } from "./organizacoesService.js";
 import { enviarEmail } from "./emailService.js";
-import { enviarWhatsapp } from "./whatsappService.js";
+import { enviarWhatsapp, WHATSAPP_TEMPLATE_LEMBRETE } from "./whatsappService.js";
 
 const REGEX_DATA = /^\d{4}-\d{2}-\d{2}$/;
 const REGEX_HORARIO = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -507,6 +507,48 @@ export async function atualizarStatusReserva(usuarioId, id, novoStatus) {
   }
 
   return paraApi(reservaAtualizada);
+}
+
+const JANELA_LEMBRETE_HORAS = 24;
+
+// Disparado por tarefa agendada externa (ver rota /api/tarefas e
+// .github/workflows) — roda periodicamente, então o filtro por
+// lembreteEnviadoEm garante que cada reserva receba o lembrete uma única
+// vez. Reserva cancelada depois de confirmada simplesmente não aparece
+// mais nessa busca (status: "confirmada"), então o lembrete é anulado
+// automaticamente sem precisar de nenhuma lógica extra.
+export async function enviarLembretes24h() {
+  const agora = new Date();
+  const limite = new Date(agora.getTime() + JANELA_LEMBRETE_HORAS * 60 * 60 * 1000);
+
+  const candidatas = await prisma.reserva.findMany({
+    where: { status: "confirmada", lembreteEnviadoEm: null },
+    include: { espaco: true },
+  });
+
+  const paraEnviar = candidatas.filter((reserva) => {
+    const dataEvento = new Date(`${reserva.data}T${reserva.horarioInicio}:00`);
+    return dataEvento > agora && dataEvento <= limite;
+  });
+
+  for (const reserva of paraEnviar) {
+    await enviarWhatsapp(
+      reserva.telefoneCliente,
+      [
+        reserva.nomeCliente,
+        reserva.espaco.nome,
+        `${reserva.data} às ${reserva.horarioInicio}`,
+      ],
+      WHATSAPP_TEMPLATE_LEMBRETE
+    );
+
+    await prisma.reserva.update({
+      where: { id: reserva.id },
+      data: { lembreteEnviadoEm: agora },
+    });
+  }
+
+  return { enviados: paraEnviar.length };
 }
 
 export async function atualizarObservacoesProprietario(usuarioId, id, observacoes) {

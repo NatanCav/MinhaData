@@ -79,6 +79,20 @@ export async function exigirProprietario(req, _res, next) {
   }
 }
 
+// Protege rotas acionadas por tarefa agendada externa (ex.: GitHub Actions
+// disparando o lembrete de reserva via cron) — não é sessão de usuário, só
+// um segredo compartilhado. Sem TASKS_SECRET configurado, a rota fica
+// inacessível por padrão (nunca libera "sem segredo").
+export function autenticarTarefa(req, _res, next) {
+  const segredo = req.headers["x-tarefas-secret"];
+
+  if (!process.env.TASKS_SECRET || segredo !== process.env.TASKS_SECRET) {
+    return next(new AppError("Não autorizado.", 401));
+  }
+
+  next();
+}
+
 // Administração da plataforma (PLANO_SAAS.md, Etapa 7) — não tem relação
 // com role/organização: é quem opera o MinhaData, não quem usa.
 export async function exigirAdminPlataforma(req, _res, next) {

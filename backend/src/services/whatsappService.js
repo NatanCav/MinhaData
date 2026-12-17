@@ -4,6 +4,8 @@
 const WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN;
 const WHATSAPP_PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID;
 const WHATSAPP_TEMPLATE_NAME = process.env.WHATSAPP_TEMPLATE_NAME || "status_reserva";
+export const WHATSAPP_TEMPLATE_LEMBRETE =
+  process.env.WHATSAPP_TEMPLATE_LEMBRETE || "lembrete_reserva";
 
 // A API exige o número em formato internacional, só dígitos (ex.:
 // 5581999990000). O telefone do cliente é digitado livremente no
@@ -16,12 +18,12 @@ export function formatarNumeroWhatsapp(telefone) {
   return `55${digitos}`;
 }
 
-export async function enviarWhatsapp(numero, parametros) {
+export async function enviarWhatsapp(numero, parametros, nomeTemplate = WHATSAPP_TEMPLATE_NAME) {
   const numeroFormatado = formatarNumeroWhatsapp(numero);
 
   if (!WHATSAPP_ACCESS_TOKEN || !WHATSAPP_PHONE_NUMBER_ID) {
     console.log(
-      `[WHATSAPP] Para ${numeroFormatado} | template=${WHATSAPP_TEMPLATE_NAME} | ${JSON.stringify(parametros)}`
+      `[WHATSAPP] Para ${numeroFormatado} | template=${nomeTemplate} | ${JSON.stringify(parametros)}`
     );
     return;
   }
@@ -40,7 +42,7 @@ export async function enviarWhatsapp(numero, parametros) {
           to: numeroFormatado,
           type: "template",
           template: {
-            name: WHATSAPP_TEMPLATE_NAME,
+            name: nomeTemplate,
             language: { code: "pt_BR" },
             components: [
               {
