@@ -2,6 +2,9 @@
   "name": "minhadata",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-06",
+  // minhadatabr.com.br é o domínio de produção — o subdomínio minhadata.*.workers.dev
+  // fica desligado pra não servir o site por uma segunda URL pública.
+  "workers_dev": false,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
