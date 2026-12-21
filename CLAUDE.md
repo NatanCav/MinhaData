@@ -4,13 +4,13 @@ Contexto permanente para qualquer sessão de desenvolvimento neste repositório.
 
 ## Objetivo do projeto
 
-MinhaData é uma plataforma web que conecta um **único proprietário de espaços de lazer** (chácaras, salões de festas, quiosques, quadras) a **vários clientes** que realizam reservas. Substitui agenda de papel e mensagens perdidas por um painel centralizado e lembretes automáticos via WhatsApp.
+MinhaData é uma plataforma web que conecta um **único proprietário de espaços de lazer** (chácaras, salões de festas, quiosques, quadras) a **vários clientes** que realizam reservas. Substitui agenda de papel e mensagens perdidas por um painel centralizado e confirmação automática via WhatsApp.
 
 Escopo v1.0:
 1. **Catálogo** — vitrine digital com detalhes, fotos e preços dos espaços.
 2. **Agendamento** — seleção de data/hora e solicitação de reserva pelo cliente.
 3. **Painel de Gestão** — dashboard do proprietário para aprovar/recusar reservas e cadastrar espaços.
-4. **Mensageria automática** — confirmação e lembrete via WhatsApp (back-end).
+4. **Mensageria automática** — confirmação via WhatsApp (back-end).
 
 Este documento cobre apenas o **front-end** (`frontend/`).
 

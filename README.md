@@ -1,13 +1,13 @@
 # 📅 Sistema de Agendamentos para Espaços de Lazer
 
-> **Uma plataforma web que conecta proprietários de espaços de lazer a clientes, simplificando o processo de reserva e reduzindo faltas ou atrasos através de lembretes automáticos via WhatsApp.**
+> **Uma plataforma web que conecta proprietários de espaços de lazer a clientes, simplificando o processo de reserva e reduzindo faltas ou atrasos através de confirmação automática via WhatsApp.**
 
 ---
 
 ## 🎯 Proposta de Valor
 
 * **Para os Donos dos Espaços (Anfitriões):** Acaba com a confusão da agenda de papel e mensagens perdidas. O dono tem um painel centralizado onde cadastra seus espaços (chácaras, salões de festas, quiosques, quadras), define preços e acompanha a ocupação. O WhatsApp automatizado poupa o tempo de ter que cobrar confirmação um por um.
-* **Para os Clientes:** Traz autonomia. O cliente pode visualizar a disponibilidade dos espaços em tempo real, solicitar o agendamento de forma rápida e receber a confirmação e o lembrete da reserva na palma da mão, direto no WhatsApp.
+* **Para os Clientes:** Traz autonomia. O cliente pode visualizar a disponibilidade dos espaços em tempo real, solicitar o agendamento de forma rápida e receber a confirmação da reserva na palma da mão, direto no WhatsApp.
 
 ## 🚀 Tecnologias Utilizadas (Stack)
 
@@ -28,7 +28,7 @@
 - [ ] **Catálogo:** Uma vitrine digital mostrando detalhes, fotos e preços dos espaços disponíveis.
 - [ ] **Agendamento:** Calendário interativo para o cliente selecionar data e hora livre.
 - [ ] **Painel de Gestão:** Dashboard simples para o proprietário aprovar, recusar ou visualizar reservas.
-- [ ] **Mensageria Automática:** Disparo via WhatsApp confirmando a reserva e enviando lembretes 24h antes do evento.
+- [ ] **Mensageria Automática:** Disparo via WhatsApp confirmando a reserva.
 
 ---
 
