@@ -34,7 +34,7 @@ services:
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_REMETENTE
-        value: "MinhaData <onboarding@resend.dev>"
+        value: "MinhaData <contato@minhadatabr.com.br>"
       - key: WHATSAPP_ACCESS_TOKEN
         sync: false
       - key: WHATSAPP_PHONE_NUMBER_ID
