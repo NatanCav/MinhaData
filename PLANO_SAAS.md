@@ -15,7 +15,7 @@
 - Dados reais hoje: 5 usuários, 1 proprietário, 1 espaço, 28 reservas — volume pequeno, baixo risco para qualquer migração.
 
 ### Autenticação e autorização
-- JWT em cookies `httpOnly` (access + refresh), 2FA obrigatório para conta PJ, recuperação de senha por e-mail (Resend, ainda em modo sandbox — só entrega pro seu próprio e-mail).
+- JWT em cookies `httpOnly` (access + refresh), 2FA obrigatório para conta PJ, recuperação de senha por e-mail (Resend, domínio próprio `minhadatabr.com.br` verificado — entrega pra qualquer destinatário).
 - `exigirProprietario` (middleware) checa só `role === PROPRIETARIO` — **não existe "proprietário de quê"**. Hoje, ter esse papel dá acesso a absolutamente tudo no sistema.
 - **Esse é o ponto mais crítico de toda a auditoria:** nenhuma consulta administrativa filtra por dono — `listarEspacos`, `listarTodasReservas`, `atualizarEspaco`, `excluirEspaco`, `atualizarStatusReserva`, `atualizarObservacoesProprietario` operam sobre a tabela inteira.
 
@@ -30,7 +30,7 @@
 - `/espacos/:slug` é a página pública de um espaço — já é, estruturalmente, o que vira a "página própria de cada proprietário" (só falta o isolamento e, futuramente, o domínio personalizado).
 
 ### Upload, WhatsApp, e-mail
-- Cloudinary (upload de imagens), WhatsApp via link click-to-chat com múltiplos contatos (hoje preso a `User.contatosWhatsapp` — precisa migrar para a organização), e-mail via Resend (sandbox).
+- Cloudinary (upload de imagens), WhatsApp via link click-to-chat com múltiplos contatos (hoje preso a `User.contatosWhatsapp` — precisa migrar para a organização), e-mail via Resend (domínio próprio verificado).
 
 ### Testes automatizados
 - 4 arquivos / 30 testes (CPF, geração de slug, conflito de horário, transição de status). Nenhum testa isolamento entre contas — porque esse conceito não existe ainda.
@@ -39,7 +39,7 @@
 - Promoção a `PROPRIETARIO` é 100% manual, via SQL direto no banco — decisão de design documentada no código, consciente, pro estágio single-owner.
 
 ### Hospedagem e custo atual
-- Cloudflare Workers (frontend, static assets, Free — permite uso comercial), Render (backend, free), Neon (banco, free), Cloudinary (free), Resend (free, sandbox). Custo atual: **R$ 0**.
+- Cloudflare Workers (frontend, static assets, Free — permite uso comercial), Render (backend, free), Neon (banco, free), Cloudinary (free), Resend (free, domínio verificado). Custo atual: **R$ 0**.
 
 ---
 
@@ -125,10 +125,10 @@ R$ 500 de implantação + R$ 59,90/mês não exige nenhuma integração de pagam
 | **Render free** | "Dorme" após 15 min de inatividade (~1 min de cold start) | Vários proprietários ativos ao mesmo tempo tornam o cold start mais perceptível e frequentemente notado |
 | **Neon free** | 1 GB de armazenamento, compute pausa após 5 min | Dado atual é pequeno; cada organização nova consome pouco, mas branches de desenvolvimento/backup somam ao mesmo limite |
 | **Cloudinary free** | Cota de armazenamento/transformação de imagem | Cresce proporcional ao número de espaços com fotos — monitorar ao passar de poucas dezenas de espaços |
-| **Resend free (sandbox)** | Só entrega pro seu próprio e-mail | **Bloqueador real a partir do segundo proprietário** — precisa verificar domínio próprio antes de vender para alguém fora da família |
+| ~~Resend free (sandbox)~~ | ~~Só entrega pro seu próprio e-mail~~ | **Resolvido em 2026-12-21** — domínio `minhadatabr.com.br` verificado no Resend, agora entrega pra qualquer destinatário. |
 | **Domínios personalizados** | Pago pelo proprietário, fora do seu custo | — |
 
-**Conclusão honesta (atualizada em 2026-12-06):** o bloqueio da Vercel foi resolvido migrando o frontend pro Cloudflare Workers — não é mais um impeditivo pra cobrar do primeiro cliente externo. Ainda falta resolver o Resend com domínio verificado (hoje só entrega pro e-mail da própria conta) antes de cobrar de alguém que não seja você mesmo. Render e Neon aguentam bem mais tempo em free tier antes de precisar de upgrade.
+**Conclusão honesta (atualizada em 2026-12-21):** os dois bloqueadores comerciais reais já foram resolvidos — Vercel (migração pro Cloudflare Workers, 2026-12-06) e Resend (domínio próprio verificado, 2026-12-21). Nada impede mais cobrar do primeiro cliente externo por causa de infraestrutura. Render e Neon aguentam bem mais tempo em free tier antes de precisar de upgrade.
 
 ---
 
@@ -279,23 +279,23 @@ Status: `[x]` concluída · `[ ]` pendente
 ---
 
 ### Etapa 10 — Segurança, testes finais e preparação comercial
-**Status:** [x] Parcialmente concluída em 2026-12-04 — falta só a parte que não é técnica.
+**Status:** [x] Concluída em 2026-12-21 — inclusive a parte que não era técnica (domínio verificado no Resend).
 - **Objetivo:** revisão final antes de vender para o primeiro cliente fora da família.
 - **Funcionalidades envolvidas:** tudo.
-- **Riscos técnicos/comerciais:** resolver Resend com domínio verificado — **bloqueador real**, não detalhe. (O bloqueio da Vercel foi resolvido em 2026-12-06 com a migração pro Cloudflare Workers — ver `DEPLOY.md`.)
+- **Riscos técnicos/comerciais:** resolver Resend com domínio verificado — ~~bloqueador real~~ **resolvido em 2026-12-21**. (O bloqueio da Vercel foi resolvido em 2026-12-06 com a migração pro Cloudflare Workers — ver `DEPLOY.md`.)
 - **Critério de conclusão:** checklist de segurança revisado, Resend resolvido, testes de isolamento rodando no CI (se houver) ou pelo menos documentados como rotina antes de cada deploy.
 - **Commit sugerido:** `chore: checklist final de seguranca antes do lancamento comercial`
 - **Resultado:**
   - **Revisão de segurança** (agente dedicado, focado nas mudanças desta branch): nenhuma vulnerabilidade com confiança ≥6/10 — sem SQL injection (zero SQL bruto no backend), sem rota administrativa desprotegida, sem IDOR entre organizações, sem SSRF na verificação de domínio, sem mass assignment (`organizationId`/`isAdminPlataforma`/`status` nunca vêm do corpo da requisição). Único achado (abaixo da régua de "finding", mas corrigido por ser barato): condição de corrida em `criarOrganizacao` — duas chamadas concorrentes de `POST /api/organizacoes` da mesma conta nova poderiam, em teoria, criar 2 organizações para ela (nunca vazamento entre organizações diferentes). Corrigido com `Organization.ownerId @unique` no banco — fecha a corrida na própria constraint, não só na checagem da aplicação.
   - **CI**: criado `.github/workflows/backend-tests.yml` — roda lint + os 89 testes do backend (reais, contra `dev-multi-tenant`) em todo push/PR, com `concurrency` fixo pra runs não colidirem no banco compartilhado. Depende de dois secrets do repositório (`DATABASE_URL`, `DIRECT_URL` da branch `dev-multi-tenant`) que só o usuário pode cadastrar.
-  - **Bloqueadores comerciais reais (não resolvíveis por código, decisão/ação do usuário):** domínio verificado no Resend (hoje só entrega para o e-mail da própria conta) — pendente até haver um cliente de fora da família. (O bloqueio da Vercel Hobby foi resolvido em 2026-12-06: frontend migrado pro Cloudflare Workers, plano Free que permite uso comercial.)
+  - **Bloqueadores comerciais reais (não resolvíveis por código, decisão/ação do usuário):** ambos resolvidos — Vercel Hobby (2026-12-06: frontend migrado pro Cloudflare Workers, plano Free que permite uso comercial) e Resend (2026-12-21: domínio `minhadatabr.com.br` verificado, entrega pra qualquer destinatário).
 
 ---
 
 ## 9. Priorização resumida
 
 - **Essencial para o primeiro cliente externo:** Etapas 1, 2, 4, 5.
-- **Importante antes de cobrar de verdade:** Etapas 7, 8, e resolver Resend (seção 7) — a pendência da Vercel já foi resolvida.
+- **Importante antes de cobrar de verdade:** Etapas 7, 8 — as pendências de Vercel e Resend (seção 7) já foram resolvidas.
 - **Pode esperar:** Etapa 6 (domínio personalizado — valioso, mas o path `/slug` já funciona como endereço público enquanto isso), Etapa 9 em boa parte, Etapa 10 como checklist final.
 
 ## 10. Recomendação de por onde começar
