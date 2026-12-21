@@ -97,13 +97,12 @@ R$ 500 de implantação + R$ 59,90/mês não exige nenhuma integração de pagam
 | Cadastro/histórico de clientes | Média | Baixa | Etapa 2 |
 | Controle de sinal/pagamento da reserva | Média | Média | Etapa 2 |
 | Relatórios de reservas/faturamento | Baixa | Média | Etapa 2, dados acumulados |
-| Lembretes automáticos | Baixa | Média | Mecanismo de agendamento (não existe hoje — ver observação) |
 | Cupons/promoções | Baixa | Média | Etapa 2 |
 | Avaliações dos espaços | Baixa | Baixa | Etapa 2 |
 | Personalização visual da página | Média | Média-alta | Etapa 4 |
 | Múltiplos espaços por proprietário | **Alta** | Baixa (modelo já suporta) | Etapa 1 |
 
-**Observação importante:** lembretes automáticos (ex.: 24h antes da reserva) exigem um mecanismo de tarefa agendada — o Render free tier não executa nada em background sozinho, precisaria de um cron externo gratuito (GitHub Actions, cron-job.org) batendo numa rota protegida. Isso já foi identificado e conscientemente adiado numa fase anterior do projeto; continua valendo a mesma decisão aqui.
+**Observação importante:** lembrete automático de reserva (24h antes) foi avaliado e retirado do escopo — chegou a ser implementado (rota protegida + cron via GitHub Actions) e funcionava, mas o disparo depende de um template de mensagem aprovado no WhatsApp Manager da Meta, e o número de WhatsApp do negócio está vinculado a uma conta de terceiro sem acesso direto do proprietário. Decisão: seguir só com a confirmação automática de status (já implementada), sem lembrete.
 
 ---
 
